@@ -1,0 +1,90 @@
+[gd_resource type="Resource" script_class="WitnessData" format=3 uid="uid://c20e4xa82e8uv"]
+
+[ext_resource type="Texture2D" uid="uid://cx45yxlf442" path="res://resources/Story/MVP/people/Chef_Coqauvin.jpg" id="1_4bapk"]
+[ext_resource type="Script" uid="uid://b88px5jp38hyy" path="res://scripts/Investigation/Evidence/ClueEntry.cs" id="1_0276u"]
+[ext_resource type="Script" uid="uid://dslwqpy4saqaf" path="res://scripts/Investigation/Witnesses/WitnessData.cs" id="2_0276u"]
+
+[sub_resource type="Resource" id="Resource_fke2w"]
+script = ExtResource("1_0276u")
+ClueId = "time"
+Kind = 3
+DisplayText = "None! Not a sprig, not a moment. The feast approaches and I don't have any."
+Topics = PackedStringArray("time", "thyme")
+metadata/_custom_type_script = "uid://b88px5jp38hyy"
+
+[sub_resource type="Resource" id="Resource_d6m2i"]
+script = ExtResource("1_0276u")
+ClueId = "Timian"
+DisplayText = "Timian keeps the [url=@herb_garden][color=cyan][u]herb garden.[/u][/color][/url] Ask him for thyme. Politely. He handles those pruning tools with alarming confidence."
+Topics = PackedStringArray("garden", "timian", "herb garden", "")
+metadata/_custom_type_script = "uid://b88px5jp38hyy"
+
+[sub_resource type="Resource" id="Resource_aj0pn"]
+script = ExtResource("1_0276u")
+ClueId = "missing_thyme"
+Kind = 3
+DisplayText = "It was here. Now it isn't. Someone has made excellent use of my stores and neglected to invite me."
+Topics = PackedStringArray("missing thyme")
+metadata/_custom_type_script = "uid://b88px5jp38hyy"
+
+[sub_resource type="Resource" id="Resource_0276u"]
+script = ExtResource("1_0276u")
+ClueId = "feast"
+Kind = 3
+DisplayText = "People forgive a late sermon. Serve them a late supper and discover the limits of their faith."
+Topics = PackedStringArray("feast")
+metadata/_custom_type_script = "uid://b88px5jp38hyy"
+
+[sub_resource type="Resource" id="Resource_36g7n"]
+script = ExtResource("1_0276u")
+ClueId = "dr_taieem"
+DisplayText = "Try his [url=@taieem_residence][color=cyan][u]residence[/u][/color][/url]. He knows his medicinal herbs, and I am prepared to call this an emergency."
+Topics = PackedStringArray("dr taieem", "taieem", "doc taieem", "doctor taieem", "dr. taieem")
+metadata/_custom_type_script = "uid://b88px5jp38hyy"
+
+[sub_resource type="Resource" id="Resource_8k2p1"]
+script = ExtResource("1_0276u")
+ClueId = "zaatar"
+DisplayText = "Back from the [url=@wilds][color=cyan][u]Wilds[/u][/color][/url] and asking after herbs. I have nothing against medicine, but the sick cannot have every seasoning in the temple."
+Topics = PackedStringArray("za\'atar", "waqt", "za\'atar waqt")
+metadata/_custom_type_script = "uid://b88px5jp38hyy"
+
+[sub_resource type="Resource" id="Resource_y04q6"]
+script = ExtResource("1_0276u")
+ClueId = "templars"
+Kind = 3
+DisplayText = "An escorted wagon is a comfort. An escort that stays for supper is a provisioning problem."
+Topics = PackedStringArray("templars")
+metadata/_custom_type_script = "uid://b88px5jp38hyy"
+
+[sub_resource type="Resource" id="Resource_rma2a"]
+script = ExtResource("1_0276u")
+ClueId = "monster"
+DisplayText = "If something has been in my stores, describe the evidence. I cannot season a rumor."
+Topics = PackedStringArray("monster", "kala-gula", "kalagula")
+metadata/_custom_type_script = "uid://b88px5jp38hyy"
+
+[sub_resource type="Resource" id="Resource_bofce"]
+script = ExtResource("1_0276u")
+ClueId = "coqauvin"
+DisplayText = "Brown chicken pieces, bacon, pearl onions, mushrooms, and garlic in a pot, dust with a little flour, and pour in red wine, broth, thyme, and bay leaf. Simmer gently until the chicken is tender and the wine sauce thickens, then serve with mashed potatoes or crusty bread.
+
+...where you calling me??"
+Topics = PackedStringArray("coq au vin", "coqauvin", "")
+metadata/_custom_type_script = "uid://b88px5jp38hyy"
+
+[resource]
+script = ExtResource("2_0276u")
+WitnessId = "chef"
+DisplayName = "Coqauvin"
+Portrait = ExtResource("1_4bapk")
+IntroStatement = "Oh...oh..what to do.
+No time, no time...
+\"Find Timian.\"
+\"The herbalist attends the [url=@herb_garden][color=cyan][u]herb garden.[/u][/color][/url]\"
+\"Or [url=@taieem_residence][color=cyan][u]Dr. Taieem's residence.[/u][/color][/url]\"
+\"Or at least he used to.\"
+"
+DefaultResponse = PackedStringArray("Is that an ingredient? No? Then you\'ll have to explain yourself.", "One question at a time. Preferably one I can answer while stirring.", "You\'ve lost me. And this sauce will follow if I stop to puzzle it out.", "I know kitchens, not everything under the sun. Try putting it another way.")
+KnownClues = Array[Object]([SubResource("Resource_fke2w"), SubResource("Resource_d6m2i"), SubResource("Resource_aj0pn"), SubResource("Resource_0276u"), SubResource("Resource_36g7n"), SubResource("Resource_8k2p1"), SubResource("Resource_y04q6"), SubResource("Resource_rma2a"), SubResource("Resource_bofce")])
+metadata/_custom_type_script = "uid://dslwqpy4saqaf"

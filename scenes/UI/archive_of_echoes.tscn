@@ -1,14 +1,13 @@
 [gd_scene format=3 uid="uid://dvjhedts4ogv6"]
 
 [ext_resource type="Texture2D" uid="uid://8j07620e6gvd" path="res://resources/Story/MVP/scientist_potrait.jpg" id="1_8ldjs"]
-[ext_resource type="Script" uid="uid://b6hyso1gkm8nf" path="res://scripts/UI/ArchiveOfEchoes.cs" id="1_mlq3m"]
+[ext_resource type="Script" uid="uid://b6hyso1gkm8nf" path="res://scripts/UI/story/ArchiveOfEchoes.cs" id="1_mlq3m"]
 [ext_resource type="Texture2D" uid="uid://pycc6cerh4kf" path="res://resources/Story/MVP/Archive Background.jpg" id="3_mlq3m"]
 [ext_resource type="Texture2D" uid="uid://0hotlvr230th" path="res://resources/Story/MVP/Journal.jpg" id="4_bxvo3"]
 [ext_resource type="Script" uid="uid://dlmvltvqjxk7w" path="res://scripts/Investigation/QuestioningPanel.cs" id="4_mlq3m"]
-[ext_resource type="Script" uid="uid://bbbeidp4m1ggp" path="res://scripts/Investigation/NotebookLabel.cs" id="5_su7k3"]
+[ext_resource type="Script" uid="uid://bbbeidp4m1ggp" path="res://scripts/Investigation/Notebook/NotebookLabel.cs" id="5_su7k3"]
 [ext_resource type="Texture2D" uid="uid://cuhvdu3v7o7pr" path="res://resources/Story/MVP/notebook.jpg" id="7_gj1hw"]
 [ext_resource type="PackedScene" uid="uid://7fdko6umqc8b" path="res://scenes/UI/notebook_window.tscn" id="8_c6r50"]
-[ext_resource type="Texture2D" path="res://resources/Story/MVP/locations/art/lucid-origin_portal_Temporal_gateway_generated_by_the_Inquisitor_s_Receptacle_circular_portal-0.jpg" id="8_yroi8"]
 [ext_resource type="Texture2D" uid="uid://dx6uxrgmjtrvs" path="res://resources/Story/MVP/locations/art/Inquisitor_s_Receptacle-removebg-preview.png" id="9_anyct"]
 [ext_resource type="Texture2D" uid="uid://dfj70gnw83s1p" path="res://resources/Story/MVP/locations/art/Archive_Keeper_Medallion-preview.png" id="9_escxb"]
 
@@ -172,7 +171,6 @@ anchor_right = 0.21100001
 offset_left = 1.0
 offset_right = 122.937004
 offset_bottom = 150.0
-texture = ExtResource("8_yroi8")
 expand_mode = 1
 stretch_mode = 4
 

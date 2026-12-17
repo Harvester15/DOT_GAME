@@ -1,19 +1,24 @@
+using dot_battle_signal_bus.scripts;
 using dot_battle_signal_bus.scripts.Investigation;
 using dot_battle_signal_bus.scripts.Systems;
 using Godot;
 using System;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 public partial class PortalWindow : Control
 {
 
-    private InvestigationParser Parser => StoryManager.Instance.Parser;
+    private InvestigationParser _parser => StoryManager.Instance.Parser;
     
-    private RichTextLabel KnownLocations => GetNode<RichTextLabel>("Panel/KnownLocations");
-    private RichTextLabel Description => GetNode<RichTextLabel>("Panel/Description");
-    private Label LocationName => GetNode<Label>("Panel/LocationName");
-    private TextureRect LocationIcon => GetNode<TextureRect>("Panel/LocationIcon");
+    private RichTextLabel _knownLocations => GetNode<RichTextLabel>("Panel/KnownLocations");
+    private RichTextLabel _description => GetNode<RichTextLabel>("Panel/Description");
+    private Label _locationName => GetNode<Label>("Panel/LocationName");
+    private TextureRect _locationIcon => GetNode<TextureRect>("Panel/LocationIcon");
     private LocationData _selectedLocation;
+
+    private LineEdit _coordinates => GetNode<LineEdit>("Panel/Coordinates");
+    private LineEdit _region => GetNode<LineEdit>("Panel/Region");
 
     private void OnTravelPressed()
     {
@@ -26,20 +31,24 @@ public partial class PortalWindow : Control
 
         GetTree()
             .ChangeSceneToFile(
-                "res://Scenes/LocationScene.tscn");
+                "res://scenes/UI/locations.tscn");
     }
 
     // Called when the node enters the scene tree for the first time.
     public override void _Ready()
 	{
-        KnownLocations.MetaClicked += OnLocationSelected;
+        _knownLocations.MetaClicked += OnLocationSelected;
+        _coordinates.TextChanged += OnCoordinatesTextChanged;
+        _region.TextChanged += OnRegionTextChanged;
+        SignalBus.Instance.PortalToggled += Toggle;
+
+        ShowLocations();
     }
 
-	// Called every frame. 'delta' is the elapsed time since the previous frame.
-	public override void _Process(double delta)
-	{
-	}
-
+    // Called every frame. 'delta' is the elapsed time since the previous frame.
+    public override void _Process(double delta)
+    {
+    }
 
     private void OnLocationSelected(
     Variant meta)
@@ -48,29 +57,36 @@ public partial class PortalWindow : Control
 
         if (!StoryManager.Instance
             .Locations.TryGetValue(id,
-                out var location))
+                out var locationId))
         {
             return;
         }
 
+        var location = ResourceLoader.Load<LocationData>(
+    $"res://resources/Story/MVP/locations/{locationId.Name}.tres");
+
+        GD.Print($"Selected location: {location.Name}");
         _selectedLocation = location;
+        _locationName.Text = location.Name;
+        _description.Text = location.MiniDescription;
+        _locationIcon.Texture = location.Background;
+        _coordinates.Text = location.Coordinates.ToString();
+        _region.Text = location.Region;
 
-        LocationName.Text =
-            location.Name;
+    }
 
-        Description.Text =
-            location.Description;
-
-        LocationIcon.Texture =
-            location.Icon;
+    private void Toggle()
+    {
+        this.Visible = !this.Visible;
+        ShowLocations();
     }
 
 
     private void ShowLocations()
     {
-        KnownLocations.Clear();
+        _knownLocations.Clear();
 
-        foreach (var locationToken in Parser.Locations)
+        foreach (var locationToken in _parser.Locations)
         {
             string id = locationToken.TrimStart('@');
 
@@ -80,10 +96,10 @@ public partial class PortalWindow : Control
 
     private void ShowDetails()
     {
-        Description.Clear();
+        _description.Clear();
 
         string key;
-        foreach (var description in Parser.Locations)
+        foreach (var description in _parser.Locations)
         {
             key = CleanStringFromTags(description);
             AppendEntry("@" + key);
@@ -99,7 +115,7 @@ public partial class PortalWindow : Control
             return;
         }
 
-        KnownLocations.AppendText(
+        _knownLocations.AppendText(
             $"[url={id}]"
           + $"{location.Name}"
           + "[/url]\n");
@@ -108,5 +124,29 @@ public partial class PortalWindow : Control
     private string CleanStringFromTags(string input)
     {
         return Regex.Replace(input, "[#@!]", "");
+    }
+
+    private void OnRegionTextChanged(string text)
+    {
+        text = text.ToUpper();
+
+        // keep letters only
+        text = new string(text.Where(char.IsLetter).ToArray());
+
+        _region.Text = text;
+
+        if (text.Length > 0)
+        {
+            _coordinates.GrabFocus();
+            _coordinates.CaretColumn =
+                _coordinates.Text.Length;
+        }
+    }
+
+    private void OnCoordinatesTextChanged(string text)
+    {
+        text = new string(text.Where(char.IsDigit).ToArray());
+
+        _coordinates.Text = text;
     }
 }

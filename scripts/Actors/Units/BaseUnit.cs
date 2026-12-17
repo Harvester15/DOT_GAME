@@ -115,7 +115,7 @@ public partial class BaseUnit : BaseGameObject
         //at the start of each turn 
         //TODO - use one way of connecting signals, either += .Connect
         TurnManager.Instance.StateChanged += OnStateChanged;
-        SignalBus.Instance.Connect(nameof(SignalBus.UnitsGrouped), new Callable(this, nameof(OnGrouped)));
+        SignalBus.Instance.UnitsGrouped += OnGrouped;
         SignalBus.Instance.UnitSelected += OnUnitSelected;
 
         //_movement = GetNode<UnitMovement>("Movement");
@@ -190,13 +190,6 @@ public partial class BaseUnit : BaseGameObject
         SignalBus.Instance.UnitAttacked += OnUnitAttacked;
         SignalBus.Instance.UnitDefend += OnUnitDefend;
         
-        //SignalBus.Instance.Connect("UnitMoved", new Callable(this, nameof(OnUnitMoved)));
-        //SignalBus.Instance.Connect("UnitMoved", new Callable(this, nameof(OnUnitMoved)));
-        //SignalBus.Instance.Connect("UnitDeselected", new Callable(this, nameof(OnUnitDeselected)));
-        //// connect the area entered signal   to the UnitAttack signal
-        //connect mouse entered signal to the _OnMouseEntered method
-        //SignalBus.Instance.Connect("UnitAttacked", new Callable(this, nameof(OnUnitAttacked)));
-        //SignalBus.Instance.Connect("UnitDefend", new Callable(this, nameof(OnUnitDefend)));
     }
 
     private void BaseUnit_AreaExited(Area2D area)

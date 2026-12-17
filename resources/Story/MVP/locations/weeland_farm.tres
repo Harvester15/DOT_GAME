@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="LocationData" format=3 uid="uid://cw4u2mynpe5jn"]
+
+[ext_resource type="Texture2D" uid="uid://7q4l6kyi3b12" path="res://resources/Story/MVP/locations/art/Weeland_Farm.jpg" id="1_44u8l"]
+[ext_resource type="Script" uid="uid://4uxy748t7suu" path="res://scripts/Investigation/Travel/LocationData.cs" id="1_a3nfl"]
+
+[resource]
+script = ExtResource("1_a3nfl")
+Id = "weeland_farm"
+Name = "Weeland Farm"
+Description = "this is a farm? "
+MiniDescription = "a farm up north"
+Background = ExtResource("1_44u8l")
+metadata/_custom_type_script = "uid://4uxy748t7suu"

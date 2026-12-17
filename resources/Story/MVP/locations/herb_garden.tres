@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="LocationData" format=3 uid="uid://djfm8o52u7jbo"]
+
+[ext_resource type="Texture2D" uid="uid://jku2h57q14bi" path="res://resources/Story/MVP/locations/art/Herb_Garden.jpg" id="1_lrd6d"]
+[ext_resource type="Script" uid="uid://4uxy748t7suu" path="res://scripts/Investigation/Travel/LocationData.cs" id="1_rr2ax"]
+[ext_resource type="Resource" uid="uid://bm2hp7c7lff15" path="res://resources/Story/MVP/people/res/Timian.tres" id="2_5tswt"]
+
+[resource]
+script = ExtResource("1_rr2ax")
+Id = "herb_garden"
+Name = "Herb Garden"
+Description = "A fresh aroma fills air as step into the Herb garden. I see claw marks in the ground, and I notice the smell is stronger probably due to one large patch of greens having been pulled out? maybe trampled? "
+MiniDescription = "a Herbal garden which is part of the temple"
+Coordinates = 3
+Region = "C"
+Background = ExtResource("1_lrd6d")
+Witness = ExtResource("2_5tswt")
+metadata/_custom_type_script = "uid://4uxy748t7suu"

@@ -62,6 +62,7 @@ namespace dot_battle_signal_bus.scripts.Investigation
 
         }
 
+        //register user click on link, to store location
         private void OnMetaClicked(Variant meta)
         {
             _parser.RegisterTag(new ClueEntry

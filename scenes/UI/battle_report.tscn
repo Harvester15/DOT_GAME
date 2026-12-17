@@ -1,20 +1,20 @@
-[gd_scene load_steps=6 format=3 uid="uid://mvk62gkja5j2"]
+[gd_scene format=3 uid="uid://mvk62gkja5j2"]
 
 [ext_resource type="Texture2D" uid="uid://oeg2g1q6j0ju" path="res://resources/Combat/scroll-removebg-preview.png" id="1_w750m"]
-[ext_resource type="Script" path="res://scripts/UI/BattleReport.cs" id="2_ik42x"]
+[ext_resource type="Script" uid="uid://b7hravwl6pkcq" path="res://scripts/UI/Combat/BattleReport.cs" id="2_ik42x"]
 [ext_resource type="Texture2D" uid="uid://b1bpxid3vtweq" path="res://resources/btns/x.png" id="3_6gfv3"]
 [ext_resource type="Texture2D" uid="uid://d1hd6dn8kl0px" path="res://resources/btns/x_clickewd.png" id="4_y4o8u"]
 [ext_resource type="Texture2D" uid="uid://dnmsb0xqolues" path="res://resources/btns/x_hover.png" id="5_mqufl"]
 
-[node name="BattleReport" type="CanvasLayer"]
+[node name="BattleReport" type="CanvasLayer" unique_id=1160091358]
 script = ExtResource("2_ik42x")
 
-[node name="BattleReport" type="TextureRect" parent="."]
+[node name="BattleReport" type="TextureRect" parent="." unique_id=806771200]
 offset_right = 675.0
 offset_bottom = 492.0
 texture = ExtResource("1_w750m")
 
-[node name="Label" type="Label" parent="BattleReport"]
+[node name="Label" type="Label" parent="BattleReport" unique_id=261233544]
 layout_mode = 0
 offset_left = 185.0
 offset_top = 38.0
@@ -24,14 +24,14 @@ theme_override_colors/font_color = Color(0, 0, 0, 1)
 theme_override_font_sizes/font_size = 30
 text = "Battle Report"
 
-[node name="RichTextLabel" type="RichTextLabel" parent="BattleReport"]
+[node name="RichTextLabel" type="RichTextLabel" parent="BattleReport" unique_id=1748323371]
 layout_mode = 0
 offset_left = 61.0
 offset_top = 109.0
 offset_right = 546.0
 offset_bottom = 351.0
 
-[node name="XBtn" type="TextureButton" parent="BattleReport"]
+[node name="XBtn" type="TextureButton" parent="BattleReport" unique_id=1483904858]
 layout_mode = 0
 offset_left = 585.0
 offset_top = 39.0
@@ -45,7 +45,7 @@ texture_pressed = ExtResource("4_y4o8u")
 texture_hover = ExtResource("5_mqufl")
 stretch_mode = 3
 
-[node name="XPLabel" type="Label" parent="BattleReport"]
+[node name="XPLabel" type="Label" parent="BattleReport" unique_id=449332721]
 layout_mode = 0
 offset_left = 93.0
 offset_top = 104.0
@@ -54,7 +54,7 @@ offset_bottom = 127.0
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 text = "XP"
 
-[node name="KillsLabel" type="Label" parent="BattleReport"]
+[node name="KillsLabel" type="Label" parent="BattleReport" unique_id=1014122080]
 layout_mode = 0
 offset_left = 93.0
 offset_top = 147.0
@@ -63,7 +63,7 @@ offset_bottom = 170.0
 theme_override_colors/font_color = Color(0, 0, 0, 1)
 text = "Units Killed"
 
-[node name="GridContainer" type="GridContainer" parent="BattleReport"]
+[node name="GridContainer" type="GridContainer" parent="BattleReport" unique_id=813092804]
 layout_mode = 0
 offset_left = 96.0
 offset_top = 177.0

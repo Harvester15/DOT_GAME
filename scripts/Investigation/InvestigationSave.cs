@@ -11,16 +11,16 @@ namespace dot_battle_signal_bus.scripts.Investigation
         public List<CluePacket> Clues { get; set; } = new();
         public Dictionary<string, int> WitnessDisposition { get; set; } = new();
         public List<string> PlayedEvents { get; set; } = new();
-        public float CurrentX { get; set; }
-        public float CurrentY { get; set; }
+        public float Coordinates { get; set; }
+        public string Region { get; set; }
 
         public class CluePacket
         {
             public string ClueId { get; set; }
             public bool Marked { get; set; }
             public int Kind { get; set; }
-            public float CoordX { get; set; }
-            public float CoordY { get; set; }
+            public float Coordinates { get; set; }
+            public string Region { get; set; }
         }
     }
 
@@ -29,7 +29,7 @@ namespace dot_battle_signal_bus.scripts.Investigation
         private const string Path = "user://investigation.json";
 
         public static void Save(Logbook logbook, IEnumerable<WitnessState> witnesses,
-                                IEnumerable<string> playedEvents, Vector2 location)
+                                IEnumerable<string> playedEvents, float location, string region)
         {
             var data = new InvestigationSaveData
             {
@@ -38,13 +38,13 @@ namespace dot_battle_signal_bus.scripts.Investigation
                     ClueId = c.ClueId,
                     Marked = c.Marked,
                     Kind = (int)c.Kind,
-                    CoordX = c.Coord.X,
-                    CoordY = c.Coord.Y
+                    Coordinates = c.Coordinates,
+                    Region = c.Region
                 }).ToList(),
                 WitnessDisposition = witnesses.ToDictionary(w => w.WitnessId, w => w.Disposition),
                 PlayedEvents = playedEvents.ToList(),
-                CurrentX = location.X,
-                CurrentY = location.Y
+                Coordinates = location,
+                Region = region
             };
 
             var json = JsonSerializer.Serialize(data);

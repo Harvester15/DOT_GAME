@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="WitnessData" format=3 uid="uid://clhs72c1ntwi"]
+
+[ext_resource type="Texture2D" uid="uid://hk2a1xrfdy5s" path="res://resources/Story/MVP/people/Elderly_villager.jpg" id="1_tdtrg"]
+[ext_resource type="Script" uid="uid://dslwqpy4saqaf" path="res://scripts/Investigation/Witnesses/WitnessData.cs" id="2_eecyh"]
+
+[resource]
+script = ExtResource("2_eecyh")
+WitnessId = "neighor"
+DisplayName = "Old neighbor"
+Portrait = ExtResource("1_tdtrg")
+IntroStatement = "YEeesss?"
+KnownClues = null
+metadata/_custom_type_script = "uid://dslwqpy4saqaf"

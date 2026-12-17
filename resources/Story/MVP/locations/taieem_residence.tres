@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="LocationData" format=3 uid="uid://c6sscjqybdxsw"]
+
+[ext_resource type="Texture2D" uid="uid://mpqujmtatji5" path="res://resources/Story/MVP/locations/art/Dr._Taieem_s_Residence.jpg" id="1_rfjqg"]
+[ext_resource type="Script" uid="uid://4uxy748t7suu" path="res://scripts/Investigation/Travel/LocationData.cs" id="1_tlw4u"]
+
+[resource]
+script = ExtResource("1_tlw4u")
+Id = "taieem_residence"
+Name = "Dr. Taieem's house"
+Description = "The house looks abandonded, as if someone left in a hurry, or perhaps was forced to leave? "
+MiniDescription = "Dr. Taieem's residence. "
+Coordinates = 4
+Region = "C"
+Background = ExtResource("1_rfjqg")
+metadata/_custom_type_script = "uid://4uxy748t7suu"

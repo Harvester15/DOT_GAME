@@ -1,14 +1,15 @@
 [gd_scene format=3 uid="uid://vmfb4olx5jdc"]
 
-[ext_resource type="Script" uid="uid://dpype1rtth581" path="res://scripts/UI/Witnesses.cs" id="1_jjif3"]
-[ext_resource type="Script" uid="uid://bkhemse0xwarr" path="res://scripts/Investigation/WitnessButton.cs" id="1_qedtm"]
-[ext_resource type="Script" uid="uid://b88px5jp38hyy" path="res://scripts/Investigation/ClueEntry.cs" id="2_jjif3"]
+[ext_resource type="Script" uid="uid://dpype1rtth581" path="res://scripts/UI/story/Witnesses.cs" id="1_jjif3"]
+[ext_resource type="Script" uid="uid://bkhemse0xwarr" path="res://scripts/Investigation/Witnesses/WitnessButton.cs" id="1_qedtm"]
+[ext_resource type="Script" uid="uid://b88px5jp38hyy" path="res://scripts/Investigation/Evidence/ClueEntry.cs" id="2_jjif3"]
 [ext_resource type="Texture2D" uid="uid://pycc6cerh4kf" path="res://resources/Story/MVP/Archive Background.jpg" id="2_u7pnh"]
 [ext_resource type="Texture2D" uid="uid://dcqpyvxeae0qi" path="res://resources/Story/MVP/locations/art/Monastery_Kitchen.jpg" id="3_8k2p1"]
 [ext_resource type="Texture2D" uid="uid://8j07620e6gvd" path="res://resources/Story/MVP/scientist_potrait.jpg" id="3_jjif3"]
-[ext_resource type="Script" uid="uid://dslwqpy4saqaf" path="res://scripts/Investigation/WitnessData.cs" id="4_fsjhq"]
+[ext_resource type="Script" uid="uid://dslwqpy4saqaf" path="res://scripts/Investigation/Witnesses/WitnessData.cs" id="4_fsjhq"]
 [ext_resource type="Texture2D" uid="uid://cx45yxlf442" path="res://resources/Story/MVP/people/Chef_Coqauvin.jpg" id="5_0voec"]
 [ext_resource type="Texture2D" uid="uid://d26ia5xh52h3a" path="res://resources/Story/MVP/paly_portrait.jpg" id="5_fsjhq"]
+[ext_resource type="Resource" uid="uid://c20e4xa82e8uv" path="res://resources/Story/MVP/people/res/coqauvin.tres" id="7_0voec"]
 
 [sub_resource type="Resource" id="Resource_u7pnh"]
 script = ExtResource("2_jjif3")
@@ -46,7 +47,7 @@ DisplayText = "??
 How do you know about the 'sundering' ?
 go see Aldric he usually is to be found at the [url=@Library][color=cyan][u]Library[/u][/color][/url] as this hour"
 SourceWitness = "Old Mage"
-Topics = PackedStringArray("")
+Topics = PackedStringArray("sundering", "the big split")
 metadata/_custom_type_script = "uid://b88px5jp38hyy"
 
 [sub_resource type="Resource" id="Resource_g7jvr"]
@@ -78,6 +79,19 @@ ignore_texture_size = true
 stretch_mode = 5
 script = ExtResource("1_qedtm")
 WitnessData = SubResource("Resource_qedtm")
+
+[node name="TextureButton4" type="TextureButton" parent="." unique_id=1823269996]
+custom_minimum_size = Vector2(220, 220)
+layout_mode = 0
+offset_left = 807.0
+offset_top = 4.0
+offset_right = 1027.0
+offset_bottom = 224.0
+texture_normal = ExtResource("5_0voec")
+ignore_texture_size = true
+stretch_mode = 5
+script = ExtResource("1_qedtm")
+WitnessData = ExtResource("7_0voec")
 
 [node name="TextureButton2" type="TextureButton" parent="." unique_id=1874320291]
 layout_mode = 0

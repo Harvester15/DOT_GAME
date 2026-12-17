@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://pycc6cerh4kf" path="res://resources/Story/MVP/Archive Background.jpg" id="2_0clgo"]
 [ext_resource type="Texture2D" uid="uid://0hotlvr230th" path="res://resources/Story/MVP/Journal.jpg" id="4_8aou8"]
 [ext_resource type="Script" uid="uid://dlmvltvqjxk7w" path="res://scripts/Investigation/QuestioningPanel.cs" id="5_yo7t4"]
-[ext_resource type="Script" uid="uid://bbbeidp4m1ggp" path="res://scripts/Investigation/NotebookLabel.cs" id="6_iabl7"]
+[ext_resource type="Script" uid="uid://bbbeidp4m1ggp" path="res://scripts/Investigation/Notebook/NotebookLabel.cs" id="6_iabl7"]
 [ext_resource type="Texture2D" uid="uid://cuhvdu3v7o7pr" path="res://resources/Story/MVP/notebook.jpg" id="7_up6hw"]
 [ext_resource type="PackedScene" uid="uid://7fdko6umqc8b" path="res://scenes/UI/notebook_window.tscn" id="8_d1l01"]
 
@@ -86,8 +86,10 @@ layout_mode = 2
 size_flags_horizontal = 4
 bbcode_enabled = true
 text = "once there was Time, and Echoes of time. Which floated through the ether. without anyone to witness this, the ether turned gloomy."
+fit_content = true
+tab_size = 24
 horizontal_alignment = 3
-vertical_alignment = 3
+vertical_alignment = 1
 
 [node name="filler" type="TextureButton" parent="VBoxContainer/VBoxContainer/HBoxContainer" unique_id=281615674]
 custom_minimum_size = Vector2(40, 30)

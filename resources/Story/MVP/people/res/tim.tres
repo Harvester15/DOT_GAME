@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="WitnessData" format=3 uid="uid://d1dv7vde8e0lk"]
+
+[ext_resource type="Script" uid="uid://dslwqpy4saqaf" path="res://scripts/Investigation/Witnesses/WitnessData.cs" id="1_2dyjq"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_2dyjq"]
+
+[resource]
+script = ExtResource("1_2dyjq")
+WitnessId = "kicthen_boy"
+DisplayName = "Tim"
+Portrait = SubResource("AtlasTexture_2dyjq")
+KnownClues = null
+metadata/_custom_type_script = "uid://dslwqpy4saqaf"

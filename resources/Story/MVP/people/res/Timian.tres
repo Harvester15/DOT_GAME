@@ -1,0 +1,96 @@
+[gd_resource type="Resource" script_class="WitnessData" format=3 uid="uid://bm2hp7c7lff15"]
+
+[ext_resource type="Texture2D" uid="uid://bm4qd2xpchi8k" path="res://resources/Story/MVP/people/Timian_herbalist_and_gardener.jpg" id="1_2qh5x"]
+[ext_resource type="Script" uid="uid://dslwqpy4saqaf" path="res://scripts/Investigation/Witnesses/WitnessData.cs" id="1_16jm4"]
+[ext_resource type="Script" uid="uid://b88px5jp38hyy" path="res://scripts/Investigation/Evidence/ClueEntry.cs" id="1_wpdwd"]
+
+[sub_resource type="Resource" id="Resource_2qh5x"]
+script = ExtResource("1_wpdwd")
+ClueId = "thyme"
+Kind = 3
+DisplayText = "Gone. A monster took the lot. Through the fence and away before I could stop it."
+Topics = PackedStringArray("time", "thyme", "taieem", "dr. taieem", "dr taieem")
+metadata/_custom_type_script = "uid://b88px5jp38hyy"
+
+[sub_resource type="Resource" id="Resource_8k2p1"]
+script = ExtResource("1_wpdwd")
+ClueId = "monster"
+Kind = 3
+DisplayText = "Claws. Quick on its feet. Knew exactly what it wanted. If we don't catch it, it'll come back for more."
+Topics = PackedStringArray("monster")
+metadata/_custom_type_script = "uid://b88px5jp38hyy"
+
+[sub_resource type="Resource" id="Resource_wpdwd"]
+script = ExtResource("1_wpdwd")
+ClueId = "trap"
+Kind = 3
+DisplayText = "We have to catch it. Otherwise we'll never have any left. I'm not planting another crop just to feed that monster."
+Topics = PackedStringArray("trap", "catch it")
+metadata/_custom_type_script = "uid://b88px5jp38hyy"
+
+[sub_resource type="Resource" id="Resource_w6vq8"]
+script = ExtResource("1_wpdwd")
+ClueId = "claw_marks"
+Kind = 3
+DisplayText = "Here, on the fence. That's where it came through. Don't put your hand there; I'm setting the catch."
+Topics = PackedStringArray("claw marks", "fence")
+metadata/_custom_type_script = "uid://b88px5jp38hyy"
+
+[sub_resource type="Resource" id="Resource_vqco6"]
+script = ExtResource("1_wpdwd")
+ClueId = "taken"
+Kind = 3
+DisplayText = "Took what it wanted and left the rest trampled. You'd think there was nothing else in the world worth eating."
+Topics = PackedStringArray("took", "taken")
+metadata/_custom_type_script = "uid://b88px5jp38hyy"
+
+[sub_resource type="Resource" id="Resource_so17a"]
+script = ExtResource("1_wpdwd")
+ClueId = "residence"
+DisplayText = "The doctor? Missing? I meant thyme. My plants. Last I saw Taieem, was at his [url=@taieem_residence][color=cyan][u]residence[/u][/color][/url]"
+Topics = PackedStringArray("dr taieem", "doctor", "doc taieem", "dr", "dr.")
+metadata/_custom_type_script = "uid://b88px5jp38hyy"
+
+[sub_resource type="Resource" id="Resource_eqrvb"]
+script = ExtResource("1_wpdwd")
+ClueId = "kidnapping"
+Kind = 3
+DisplayText = "I saw it in my garden. I didn't see it take a person. Don't make my account bigger than it is."
+Topics = PackedStringArray("kidnapping", "abduction", "")
+metadata/_custom_type_script = "uid://b88px5jp38hyy"
+
+[sub_resource type="Resource" id="Resource_iyvlo"]
+script = ExtResource("1_wpdwd")
+ClueId = "kala_gula"
+Kind = 3
+DisplayText = "If that's its name, knowing it won't mend my fence. Does it answer when you call?"
+Topics = PackedStringArray("kalagula", "kala-gula", "kala gula")
+metadata/_custom_type_script = "uid://b88px5jp38hyy"
+
+[sub_resource type="Resource" id="Resource_ugie4"]
+script = ExtResource("1_wpdwd")
+ClueId = "maitheen"
+Kind = 3
+DisplayText = "Asked whether I'd noticed anything unusual. I showed him the thyme beds. Seemed he had something else in mind."
+Topics = PackedStringArray("maitheen")
+metadata/_custom_type_script = "uid://b88px5jp38hyy"
+
+[sub_resource type="Resource" id="Resource_mklct"]
+script = ExtResource("1_wpdwd")
+ClueId = "warrior"
+Kind = 3
+DisplayText = "You don't need a title to learn patience. Or to know where something will put its foot."
+Topics = PackedStringArray("beast handler", "templar", "knight", "paladin")
+metadata/_custom_type_script = "uid://b88px5jp38hyy"
+
+[resource]
+script = ExtResource("1_16jm4")
+WitnessId = "timian"
+DisplayName = "Timian the gardener"
+Portrait = ExtResource("1_2qh5x")
+IntroStatement = "Did you see it? 
+We have to take care of the monster NOW, otherwise we will no longer see time.
+"
+DefaultResponse = PackedStringArray("What\'s that got to do with it? Start again.", "Speak plainly. I\'ve got my hands full.", "Don\'t know. Mind the wire while you\'re thinking of your next question.", "Can\'t help you with that. And don\'t lean on the fence; enough of it is broken already.")
+KnownClues = Array[Object]([SubResource("Resource_2qh5x"), SubResource("Resource_8k2p1"), SubResource("Resource_wpdwd"), SubResource("Resource_w6vq8"), SubResource("Resource_vqco6"), SubResource("Resource_so17a"), SubResource("Resource_eqrvb"), SubResource("Resource_iyvlo"), SubResource("Resource_ugie4"), SubResource("Resource_mklct"), null, null, null])
+metadata/_custom_type_script = "uid://dslwqpy4saqaf"

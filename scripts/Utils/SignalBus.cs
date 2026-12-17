@@ -97,7 +97,7 @@ namespace dot_battle_signal_bus.scripts
 
         [Signal] public delegate void DisplayWitnessEventHandler(WitnessData witnessData);
 
-        [Signal] public delegate void PortalTravelRequestedEventHandler(string coordClueId, Vector2 coord);
+        [Signal] public delegate void PortalTravelRequestedEventHandler(string coordClueId, int coordinates, string region);
 
         //investigation UI
         [Signal] public delegate void InvestigationAddedEventHandler(string token);
@@ -112,6 +112,16 @@ namespace dot_battle_signal_bus.scripts
 
         [Signal] public delegate void ArchivistResearchCompletedEventHandler(PendingResearch research);
 
+
+        //hotkey signals
+        [Signal] public delegate void ArchiveToggledEventHandler();
+        [Signal] public delegate void WitnessesToggledEventHandler();
+
+        [Signal] public delegate void PortalToggledEventHandler();
+        [Signal] public delegate void GridToggledEventHandler();
+        [Signal] public delegate void VisibleAreaToggledEventHandler();
+        [Signal] public delegate void ShowUnitsToggledEventHandler();
+
         // To register the singleton in Godot's autoload:
         public override void _Ready()
         {
@@ -124,5 +134,40 @@ namespace dot_battle_signal_bus.scripts
                 QueueFree(); // Ensure only one instance exists
             }
         }
+
+        public override void _UnhandledInput(InputEvent @event)
+        {
+            if (@event.IsActionPressed("archive"))
+            {
+                EmitSignal(SignalName.ArchiveToggled);
+                GetViewport().SetInputAsHandled();
+            }
+            if (@event.IsActionPressed("travel"))
+            {
+                EmitSignal(SignalName.PortalToggled);
+                GetViewport().SetInputAsHandled();
+            }
+            if (@event.IsActionPressed("grid"))
+            {
+                EmitSignal(SignalName.GridToggled);
+                GetViewport().SetInputAsHandled();
+            }
+            if (@event.IsActionPressed("hide"))
+            {
+                EmitSignal(SignalName.VisibleAreaToggled);
+                GetViewport().SetInputAsHandled();
+            }
+            if (@event.IsActionPressed("findUnits"))
+            {
+                EmitSignal(SignalName.ShowUnitsToggled);
+                GetViewport().SetInputAsHandled();
+            }
+            if (@event.IsActionPressed("witnesses"))
+            {
+                EmitSignal(SignalName.WitnessesToggled);
+                GetViewport().SetInputAsHandled();
+            }
+        }
+
     }
 }

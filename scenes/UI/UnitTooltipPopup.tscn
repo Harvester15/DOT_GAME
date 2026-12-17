@@ -1,19 +1,19 @@
-[gd_scene load_steps=2 format=3 uid="uid://dtqa6vn25hid3"]
+[gd_scene format=3 uid="uid://dtqa6vn25hid3"]
 
-[ext_resource type="Script" path="res://scripts/UI/UnitTooltipPopup.cs" id="1_qeo53"]
+[ext_resource type="Script" uid="uid://dh482prlhd2um" path="res://scripts/UI/Units/UnitTooltipPopup.cs" id="1_qeo53"]
 
-[node name="PanelContainer" type="PanelContainer"]
+[node name="PanelContainer" type="PanelContainer" unique_id=2141388434]
 offset_right = 40.0
 offset_bottom = 40.0
 script = ExtResource("1_qeo53")
 
-[node name="VBoxContainer" type="VBoxContainer" parent="."]
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=702569070]
 layout_mode = 2
 
-[node name="UnitNameLabel" type="Label" parent="VBoxContainer"]
+[node name="UnitNameLabel" type="Label" parent="VBoxContainer" unique_id=1679938028]
 layout_mode = 2
 
-[node name="HealthLabel" type="Label" parent="VBoxContainer"]
+[node name="HealthLabel" type="Label" parent="VBoxContainer" unique_id=588535149]
 layout_mode = 2
 
-[node name="Node2D" type="Node2D" parent="."]
+[node name="Node2D" type="Node2D" parent="." unique_id=2140992797]

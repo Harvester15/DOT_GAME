@@ -10,7 +10,7 @@ namespace dot_battle_signal_bus.scripts.Investigation
     /// </summary>
     public static class InvestigationRestore
     {
-        public static Vector2 Apply(
+        public static (float coordinates, string region) Apply(
             InvestigationSaveData data,
             Logbook logbook,
             InvestigationParser parser,
@@ -18,7 +18,7 @@ namespace dot_battle_signal_bus.scripts.Investigation
             IEnumerable<WitnessState> witnesses,
             List<string> playedEvents)
         {
-            if (data == null) return Vector2.Zero;
+            if (data == null) return (0, string.Empty);
 
             foreach (var packet in data.Clues)
             {
@@ -42,7 +42,7 @@ namespace dot_battle_signal_bus.scripts.Investigation
             playedEvents.Clear();
             playedEvents.AddRange(data.PlayedEvents);
 
-            return new Vector2(data.CurrentX, data.CurrentY);
+            return (data.Coordinates, data.Region);
         }
     }
 }

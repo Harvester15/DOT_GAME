@@ -19,34 +19,35 @@ expand_mode = 1
 
 [node name="Panel" type="Panel" parent="." unique_id=1974670165]
 layout_mode = 0
-offset_left = 301.0
+offset_left = 228.0
 offset_top = 214.0
 offset_right = 832.0
 offset_bottom = 479.0
 
 [node name="LocationIcon" type="TextureRect" parent="Panel" unique_id=611327277]
 layout_mode = 0
-offset_left = 144.0
+offset_left = 211.0
 offset_top = 9.0
-offset_right = 199.0
-offset_bottom = 75.0
+offset_right = 280.0
+offset_bottom = 101.0
+expand_mode = 3
 
 [node name="Description" type="RichTextLabel" parent="Panel" unique_id=1762177402]
 layout_mode = 0
-offset_left = 211.0
+offset_left = 293.0
 offset_top = 54.0
-offset_right = 486.0
+offset_right = 568.0
 offset_bottom = 233.0
 text = "description
 "
 
 [node name="KnownLocations" type="RichTextLabel" parent="Panel" unique_id=1782025409]
 layout_mode = 0
-offset_left = 211.0
-offset_top = 54.0
-offset_right = 486.0
-offset_bottom = 233.0
-text = "description
+offset_left = 9.0
+offset_top = 26.0
+offset_right = 204.0
+offset_bottom = 247.0
+text = "locations
 "
 
 [node name="TravelButton" type="Button" parent="Panel" unique_id=343734956]
@@ -59,8 +60,41 @@ text = "go to location"
 
 [node name="LocationName" type="Label" parent="Panel" unique_id=1053568523]
 layout_mode = 0
-offset_left = 251.0
+offset_left = 318.0
 offset_top = 10.0
-offset_right = 295.0
+offset_right = 362.0
 offset_bottom = 33.0
 text = "name"
+
+[node name="RegionLabel" type="Label" parent="Panel" unique_id=41710885]
+layout_mode = 0
+offset_left = 211.0
+offset_top = 118.0
+offset_right = 264.0
+offset_bottom = 141.0
+text = "Region"
+
+[node name="Region" type="LineEdit" parent="Panel" unique_id=803855047]
+layout_mode = 0
+offset_left = 211.0
+offset_top = 148.0
+offset_right = 279.5
+offset_bottom = 179.0
+
+[node name="LocationLabel" type="Label" parent="Panel" unique_id=2091009303]
+layout_mode = 0
+offset_left = 211.0
+offset_top = 178.0
+offset_right = 278.0
+offset_bottom = 227.0
+text = "Location
+"
+
+[node name="Coordinates" type="LineEdit" parent="Panel" unique_id=291938131]
+layout_mode = 0
+offset_left = 211.0
+offset_top = 208.0
+offset_right = 279.5
+offset_bottom = 239.0
+
+[connection signal="pressed" from="Panel/TravelButton" to="." method="OnTravelPressed"]

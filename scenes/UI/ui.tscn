@@ -1,9 +1,9 @@
 [gd_scene format=3 uid="uid://bmcndrjwodj8c"]
 
 [ext_resource type="Script" uid="uid://rcvb21gh2omy" path="res://scripts/UI/TurnIcon.cs" id="1_0foxo"]
-[ext_resource type="Script" uid="uid://b5hn57f8mbl8j" path="res://scripts/UI/UnitInfo.cs" id="1_pkmnq"]
+[ext_resource type="Script" uid="uid://b5hn57f8mbl8j" path="res://scripts/UI/Units/UnitInfo.cs" id="1_pkmnq"]
 [ext_resource type="Texture2D" uid="uid://di81p7mnkv34k" path="res://resources/btns/next_unit.png" id="2_1bd0r"]
-[ext_resource type="Script" uid="uid://co4rfq63fxdci" path="res://scripts/UI/UnitControlPanel.cs" id="2_r8lys"]
+[ext_resource type="Script" uid="uid://co4rfq63fxdci" path="res://scripts/UI/Units/UnitControlPanel.cs" id="2_r8lys"]
 [ext_resource type="Texture2D" uid="uid://c2uqyd04ks0fn" path="res://resources/unitinfo/nametag-removebg-preview.png" id="2_ra4c0"]
 [ext_resource type="Texture2D" uid="uid://d15vtd85lskhu" path="res://resources/Player/playerSun_yellow.png" id="2_tb6cy"]
 [ext_resource type="Texture2D" uid="uid://d3ty6iy8obobp" path="res://resources/btns/group.png" id="3_21dvs"]
@@ -23,21 +23,22 @@
 [ext_resource type="Texture2D" uid="uid://dti3s8588kt4" path="res://resources/btns/endturn_hover.png" id="17_mj444"]
 [ext_resource type="Texture2D" uid="uid://bssjtq68et7du" path="res://resources/unitinfo/defense.png" id="22_knh17"]
 [ext_resource type="Texture2D" uid="uid://7wcjnawufnbe" path="res://resources/unitinfo/bubble.png" id="22_kpivc"]
-[ext_resource type="Script" uid="uid://cvq5d6v21x80g" path="res://scripts/UI/CombatPanel.cs" id="22_wtdhf"]
+[ext_resource type="Script" uid="uid://cvq5d6v21x80g" path="res://scripts/UI/Combat/CombatPanel.cs" id="22_wtdhf"]
 [ext_resource type="Texture2D" uid="uid://dnmjgh3gsfcfu" path="res://resources/Combat/3D_Animation_Style_ruins_of_a_castle_3.jpg" id="25_bsgyd"]
 [ext_resource type="Texture2D" uid="uid://bfr7ft65137j1" path="res://resources/btns/abilities/swords_regular.png" id="26_208ke"]
 [ext_resource type="Texture2D" uid="uid://hp7u5wpl4bn3" path="res://resources/btns/abilities/swords_light.png" id="27_fr0la"]
 [ext_resource type="Texture2D" uid="uid://b12ie5t4lcreh" path="res://resources/btns/abilities/swords_dark.png" id="28_eu8tg"]
-[ext_resource type="Script" uid="uid://bvgqe3vpsqt5a" path="res://scripts/UI/MiniMap.cs" id="29_iric5"]
+[ext_resource type="Script" uid="uid://bvgqe3vpsqt5a" path="res://scripts/UI/Map/MiniMap.cs" id="29_iric5"]
 [ext_resource type="Script" uid="uid://dexq2y8gobli2" path="res://scripts/Combat/HommField.cs" id="29_s44k1"]
 [ext_resource type="Texture2D" uid="uid://cjg0n6frwlumf" path="res://resources/Story/MVP/steppe1.jpg" id="30_d0fau"]
 [ext_resource type="Texture2D" uid="uid://cb4c46745cymo" path="res://resources/Story/MVP/menu.png" id="31_r7wbc"]
-[ext_resource type="Script" uid="uid://chnqhwfp3oqli" path="res://scripts/UI/HommActionBar.cs" id="32_55gnt"]
+[ext_resource type="Script" uid="uid://chnqhwfp3oqli" path="res://scripts/UI/Combat/HommActionBar.cs" id="32_55gnt"]
 [ext_resource type="Texture2D" uid="uid://djhqlkmkgu6e2" path="res://resources/Story/MVP/attack_cursor-removebg-preview.png" id="32_bqdv2"]
 [ext_resource type="Texture2D" uid="uid://b5rleq3k2tvdw" path="res://resources/Story/MVP/Heal_cusor-removebg-preview.png" id="33_fdto5"]
 [ext_resource type="Texture2D" uid="uid://bbghdwimf3ly1" path="res://resources/Story/MVP/magic_cursor-removebg-preview.png" id="34_bo4xh"]
 [ext_resource type="PackedScene" uid="uid://c1esk4yvits71" path="res://scenes/UI/archive_of_echoes_old.tscn" id="37_2xad8"]
 [ext_resource type="PackedScene" uid="uid://vmfb4olx5jdc" path="res://scenes/UI/witnesses.tscn" id="39_32kus"]
+[ext_resource type="PackedScene" uid="uid://b7kjhwsetvk8i" path="res://scenes/Story/portal_window.tscn" id="39_ecrqf"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mjgjl"]
 bg_color = Color(0, 1, 0, 1)
@@ -558,6 +559,10 @@ script = ExtResource("29_iric5")
 visible = false
 
 [node name="Witnesses" parent="." unique_id=1043555631 instance=ExtResource("39_32kus")]
+
+[node name="PortalWindow" parent="." unique_id=389451357 instance=ExtResource("39_ecrqf")]
+visible = false
+top_level = true
 
 [connection signal="pressed" from="UnitControlPanel/HBoxContainer/GridContainer/GroupUnitsBtn" to="UnitControlPanel" method="_on_group_units_btn_pressed"]
 [connection signal="pressed" from="UnitControlPanel/HBoxContainer/GridContainer/UnGroupUnitsBtn" to="UnitControlPanel" method="_on_ungroup_units_btn_pressed"]

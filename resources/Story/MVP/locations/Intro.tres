@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="LocationData" format=3 uid="uid://cpa74teb20rv4"]
+
+[ext_resource type="Script" uid="uid://4uxy748t7suu" path="res://scripts/Investigation/Travel/LocationData.cs" id="1_o88wm"]
+
+[resource]
+script = ExtResource("1_o88wm")
+Id = "intro"
+metadata/_custom_type_script = "uid://4uxy748t7suu"

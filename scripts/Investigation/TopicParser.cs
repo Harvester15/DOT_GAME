@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 
-
+//DEPRICATED: This parser is no longer used. The InvestigationParser now handles all topic resolution, including Marked clues and '#' tags.
 namespace dot_battle_signal_bus.scripts.Investigation
 {
     /// <summary>

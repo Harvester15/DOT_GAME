@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://7fdko6umqc8b"]
 
-[ext_resource type="Script" uid="uid://c26frm0arw52l" path="res://scripts/UI/NotebookWindow.cs" id="1_bfga5"]
+[ext_resource type="Script" uid="uid://c26frm0arw52l" path="res://scripts/UI/story/NotebookWindow.cs" id="1_bfga5"]
 [ext_resource type="Texture2D" uid="uid://cuhvdu3v7o7pr" path="res://resources/Story/MVP/notebook.jpg" id="1_wf8gf"]
 
 [node name="Window" type="Window" unique_id=1276886020 node_paths=PackedStringArray("CategoriesRTL", "EntriesRTL", "EntryDetailsRTL", "NotesTextEdit", "EditingLabel")]

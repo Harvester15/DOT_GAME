@@ -7,27 +7,37 @@ using System;
 
 public partial class Locations : Control
 {
-    private Panel _journalPanel;
+    private Panel _journalPanel => GetNode<Panel>("JournalPanel");
 
-    private Control _witnessHeader;
-    private TextureRect _background;
-    private TextureRect _witnessPortrait;
-    private Label _witnessName;
+    private Control _witnessHeader => GetNode<Control>("VBoxContainer/WitnessHeader");
+    private TextureRect _background => GetNode<TextureRect>("VBoxContainer/WitnessHeader/Background");
+    private TextureRect _witnessPortrait => GetNode<TextureRect>("VBoxContainer/WitnessHeader/CenterContainer/VBoxContainer/Witness");
+    private Label _witnessName => GetNode<Label>("VBoxContainer/WitnessHeader/CenterContainer/VBoxContainer/WitnessName");
 
-    private RichTextLabel _statementLabel;
-    private LineEdit _responseLineEdit;
+    private RichTextLabel _statementLabel => GetNode<RichTextLabel>("VBoxContainer/VBoxContainer/HBoxContainer/WitnessRichTextLabel");
+    private LineEdit _responseLineEdit => GetNode<LineEdit>("VBoxContainer/VBoxContainer/ResponseLineEdit");
 
     private ConversationService _conversationService = new();
 
-    [Export]
-    private NotebookWindow _notebookWindow;
+    //[Export]
+    private NotebookWindow _notebookWindow => GetNode<NotebookWindow>("NotebookWindow");
 
 
     // Called when the node enters the scene tree for the first time.
     public override void _Ready()
     {
-        var location =
-            LocationManager.CurrentLocation;
+        if (_witnessName == null || _witnessPortrait == null)
+        {
+            GD.PushError("Locations: assign the witness name and portrait textures in the Inspector.");
+            return;
+        }
+
+        var location = LocationManager.CurrentLocation;
+        if (location == null)
+        {
+            GD.PushError("Locations: no CurrentLocation was supplied before opening this scene.");
+            return;
+        }
 
         LoadLocation(location);
     }
@@ -45,5 +55,9 @@ public partial class Locations : Control
 
         _responseLineEdit.Text =
             location.Description;
+        _background.Texture =
+            location.Background;
+        _witnessPortrait.Texture =
+            location.Witness.Portrait;
     }
 }
