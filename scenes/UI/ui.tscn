@@ -160,6 +160,8 @@ offset_left = -12.6881
 offset_top = -97.128
 offset_right = 11.5199
 offset_bottom = 12.256
+grow_horizontal = 0
+grow_vertical = 0
 script = ExtResource("1_pkmnq")
 
 [node name="SingleUnitContainer" type="MarginContainer" parent="UnitInfo" unique_id=1355490946]
@@ -229,6 +231,23 @@ expand_mode = 2
 layout_mode = 2
 text = "Hit
 "
+
+[node name="CarriedItems" type="VBoxContainer" parent="UnitInfo/SingleUnitContainer/VBoxContainer"]
+visible = false
+layout_mode = 2
+
+[node name="Title" type="Label" parent="UnitInfo/SingleUnitContainer/VBoxContainer/CarriedItems"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Carried items"
+
+[node name="Scroll" type="ScrollContainer" parent="UnitInfo/SingleUnitContainer/VBoxContainer/CarriedItems"]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+vertical_scroll_mode = 0
+
+[node name="Icons" type="HBoxContainer" parent="UnitInfo/SingleUnitContainer/VBoxContainer/CarriedItems/Scroll"]
+layout_mode = 2
 
 [node name="GroupContainer" type="VBoxContainer" parent="UnitInfo" unique_id=1097760678]
 layout_mode = 2

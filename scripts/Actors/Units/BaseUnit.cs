@@ -3,6 +3,7 @@ using dot_battle_signal_bus.scripts;
 using dot_battle_signal_bus.scripts.Actors.Units;
 using dot_battle_signal_bus.scripts.Combat;
 using dot_battle_signal_bus.scripts.Combat.Logic;
+using dot_battle_signal_bus.scripts.Inventory;
 using dot_battle_signal_bus.scripts.Utils;
 using Godot;
 using System;
@@ -58,6 +59,32 @@ public partial class BaseUnit : BaseGameObject
 
     [Export] public int Experience { get; set; }
     [Export] public int ExperienceReward;
+
+    [ExportGroup("Inventory")]
+    [Export] public bool IsPotentialHero;
+    [Export(PropertyHint.Range, "1,100,1")] public int InventoryCapacity = 16;
+    [Export] public Godot.Collections.Array<ItemDefinition> StartingItems = new();
+
+    private HeroInventory _inventory;
+    public virtual bool CanCarryItems => IsPotentialHero && this is not ArmyStack;
+
+    public HeroInventory Inventory
+    {
+        get
+        {
+            if (!CanCarryItems) return null;
+            if (_inventory != null) return _inventory;
+
+            _inventory = new HeroInventory(InventoryCapacity);
+            foreach (var item in StartingItems)
+            {
+                if (!_inventory.TryAdd(item))
+                    GD.PushWarning($"Unit '{Name}': could not add a starting item.");
+            }
+
+            return _inventory;
+        }
+    }
 
 
     // State

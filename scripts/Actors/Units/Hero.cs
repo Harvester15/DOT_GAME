@@ -1,5 +1,4 @@
-﻿using dot_battle_signal_bus.scripts.Inventory;
-using Godot;
+﻿using Godot;
 
 namespace dot_battle_signal_bus.scripts.Actors.Units
 {
@@ -13,33 +12,7 @@ namespace dot_battle_signal_bus.scripts.Actors.Units
         // They are not automatically converted into inventory items.
         [Export] public Godot.Collections.Array<string> ArtifactIds = new();
 
-        [ExportGroup("Inventory")]
-        [Export(PropertyHint.Range, "1,100,1")]
-        public int InventoryCapacity = 16;
-
-        [Export]
-        public Godot.Collections.Array<ItemDefinition> StartingItems = new();
-
-        private HeroInventory _inventory;
-
-        public HeroInventory Inventory
-        {
-            get
-            {
-                if (_inventory == null)
-                {
-                    _inventory = new HeroInventory(InventoryCapacity);
-
-                    foreach (var item in StartingItems)
-                    {
-                        if (!_inventory.TryAdd(item))
-                            GD.PushWarning($"Hero '{Name}': could not add a starting item.");
-                    }
-                }
-
-                return _inventory;
-            }
-        }
+        public override bool CanCarryItems => true;
 
         // These do not modify BaseUnit's base stats.
         public int EquippedAttack => Attack + Inventory.AttackBonus;

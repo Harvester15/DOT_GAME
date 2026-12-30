@@ -20,6 +20,28 @@
 [ext_resource type="Script" uid="uid://ciyv65665ey40" path="res://scripts/Actors/Units/UnitRace.cs" id="15_fu8x6"]
 [ext_resource type="Script" uid="uid://cmlfldh640l7u" path="res://scripts/Actors/Units/UnitData.cs" id="16_7kcvl"]
 [ext_resource type="Script" uid="uid://bukn36m75ee82" path="res://scripts/Systems/GameManager.cs" id="22_ekcy8"]
+[ext_resource type="Script" path="res://scripts/Inventory/ItemDefinition.cs" id="23_item"]
+[ext_resource type="Texture2D" path="res://resources/btns/abilities/swords_regular.png" id="24_blades"]
+[ext_resource type="Texture2D" path="res://resources/combat/jrpg/moonshield.png" id="25_shield"]
+
+[sub_resource type="Resource" id="Resource_blades"]
+script = ExtResource("23_item")
+ItemId = "paired_blades"
+DisplayName = "Paired Blades"
+Icon = ExtResource("24_blades")
+Description = "Two short swords balanced for fighting in close quarters."
+Slot = 1
+AttackBonus = 2
+
+[sub_resource type="Resource" id="Resource_moonshield"]
+script = ExtResource("23_item")
+ItemId = "moon_shield"
+DisplayName = "Moon Shield"
+Icon = ExtResource("25_shield")
+Description = "A silver crescent marks the face of this round shield."
+Slot = 2
+DefenseBonus = 1
+LuckBonus = 1
 
 [sub_resource type="Resource" id="Resource_smehm"]
 script = ExtResource("7_i0u44")
@@ -95,8 +117,11 @@ offset_bottom = 593.0
 Data = SubResource("Resource_tuyoq")
 
 [node name="BaseUnit2" parent="GameWorld/Units" unique_id=690451933 instance=ExtResource("5_4fohf")]
+UnitName = "Warrior"
 UnitTeam = 1
 Data = ExtResource("5_o8xnj")
+IsPotentialHero = true
+StartingItems = Array[ExtResource("23_item")]([SubResource("Resource_blades"), SubResource("Resource_moonshield")])
 
 [node name="BaseUnit7" parent="GameWorld/Units" unique_id=2005800781 instance=ExtResource("5_4fohf")]
 UnitTeam = 2
