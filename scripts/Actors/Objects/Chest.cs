@@ -75,17 +75,6 @@ public partial class Chest : BaseGameObject
         // Emit signal or call method to update player's inventory
     }
 
-    public override void _Input(InputEvent @event)
-    {
-        //temp reset of movements left for testing purposes
-        if (Input.IsActionJustPressed("initialize"))
-        {
-            ScalePlayerToCellSize();
-            PlacePlayerRandomly();
-        }
-
-    }
-
     public override void OnPlayerInteract(BaseGameObject gameObject)
     {
         throw new NotImplementedException();

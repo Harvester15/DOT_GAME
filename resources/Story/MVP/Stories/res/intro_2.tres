@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StoryPageData" format=3 uid="uid://c0pxdr3elmjp0"]
+
+[ext_resource type="Script" uid="uid://dohsbdlqtxh5m" path="res://scripts/UI/story/StoryPageData.cs" id="1_epcy4"]
+[ext_resource type="Texture2D" uid="uid://b66xlqq0efrm" path="res://resources/Story/MVP/Stories/The_Temple_Gates.jpg" id="1_vxcoi"]
+[ext_resource type="Texture2D" uid="uid://dcvuq5dbxsvoy" path="res://resources/Story/MVP/Stories/Young_Page.jpg" id="2_py8yv"]
+
+[resource]
+script = ExtResource("1_epcy4")
+Text = "As I passed through its gates, a young page nearly collided with me.
+\"Honored Inquisitor!\" he gasped, recognizing the insignia of my Order.
+\"Doctor Time is missing! And the cook says there's no time!\"
+Before I could ask what he meant, he pointed toward the Abbot's office and hurried away."
+Background = ExtResource("1_vxcoi")
+Portrait = ExtResource("2_py8yv")
+metadata/_custom_type_script = "uid://dohsbdlqtxh5m"

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StoryPageData" format=3 uid="uid://cjis7xfahe4tb"]
+
+[ext_resource type="Script" uid="uid://dohsbdlqtxh5m" path="res://scripts/UI/story/StoryPageData.cs" id="1_3u8er"]
+[ext_resource type="Texture2D" uid="uid://dr11vii0jk4s3" path="res://resources/Story/MVP/Stories/The_Abbot_s_Office.jpg" id="1_gkn8s"]
+[ext_resource type="Texture2D" uid="uid://bj11qvjtvtid4" path="res://resources/Story/MVP/Stories/The_Abbot_Character.jpg" id="2_bbvmh"]
+
+[resource]
+script = ExtResource("1_3u8er")
+Text = "A physician named Dr. Taieem had disappeared from his residence, while Chef Coqauvin, the temple cook, was in some distress over a shortage in the kitchen.
+Neither matter appeared particularly serious, although the doctor's disappearance was somewhat troubling."
+Background = ExtResource("1_gkn8s")
+Portrait = ExtResource("2_bbvmh")
+DisplayAlert = true
+AlertText = "New entries added"
+metadata/_custom_type_script = "uid://dohsbdlqtxh5m"

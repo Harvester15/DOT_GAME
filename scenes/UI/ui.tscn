@@ -1,11 +1,13 @@
 [gd_scene format=3 uid="uid://bmcndrjwodj8c"]
 
 [ext_resource type="Script" uid="uid://rcvb21gh2omy" path="res://scripts/UI/TurnIcon.cs" id="1_0foxo"]
+[ext_resource type="Script" uid="uid://cluxuapx40qu" path="res://scripts/UI/story/LocationHost.cs" id="1_32kus"]
 [ext_resource type="Script" uid="uid://b5hn57f8mbl8j" path="res://scripts/UI/Units/UnitInfo.cs" id="1_pkmnq"]
 [ext_resource type="Texture2D" uid="uid://di81p7mnkv34k" path="res://resources/btns/next_unit.png" id="2_1bd0r"]
 [ext_resource type="Script" uid="uid://co4rfq63fxdci" path="res://scripts/UI/Units/UnitControlPanel.cs" id="2_r8lys"]
 [ext_resource type="Texture2D" uid="uid://c2uqyd04ks0fn" path="res://resources/unitinfo/nametag-removebg-preview.png" id="2_ra4c0"]
 [ext_resource type="Texture2D" uid="uid://d15vtd85lskhu" path="res://resources/Player/playerSun_yellow.png" id="2_tb6cy"]
+[ext_resource type="PackedScene" uid="uid://baglwiub5a6o2" path="res://scenes/UI/locations.tscn" id="2_tkba0"]
 [ext_resource type="Texture2D" uid="uid://d3ty6iy8obobp" path="res://resources/btns/group.png" id="3_21dvs"]
 [ext_resource type="Texture2D" uid="uid://cb4wln1ahl6k6" path="res://resources/btns/next_unit_clicked.png" id="3_ng7ue"]
 [ext_resource type="Texture2D" uid="uid://cf4w6767impk6" path="res://resources/unitinfo/health.png" id="3_siicm"]
@@ -39,11 +41,25 @@
 [ext_resource type="PackedScene" uid="uid://c1esk4yvits71" path="res://scenes/UI/archive_of_echoes_old.tscn" id="37_2xad8"]
 [ext_resource type="PackedScene" uid="uid://vmfb4olx5jdc" path="res://scenes/UI/witnesses.tscn" id="39_32kus"]
 [ext_resource type="PackedScene" uid="uid://b7kjhwsetvk8i" path="res://scenes/Story/portal_window.tscn" id="39_ecrqf"]
+[ext_resource type="Texture2D" uid="uid://cuhvdu3v7o7pr" path="res://resources/Story/MVP/notebook.jpg" id="42_bohus"]
+[ext_resource type="Texture2D" uid="uid://bl5qb3gj4utmy" path="res://resources/Story/MVP/locations/art/Temporal_gateway_-removebg-preview.png" id="43_c6oog"]
+[ext_resource type="Texture2D" uid="uid://dx6uxrgmjtrvs" path="res://resources/Story/MVP/locations/art/Inquisitor_s_Receptacle-removebg-preview.png" id="44_unkb4"]
+[ext_resource type="Texture2D" uid="uid://dfj70gnw83s1p" path="res://resources/Story/MVP/locations/art/Archive_Keeper_Medallion-preview.png" id="45_jvaaa"]
+[ext_resource type="PackedScene" uid="uid://64wsmbj5nu5a" path="res://scenes/UI/story_intro.tscn" id="46_c6oog"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_mjgjl"]
 bg_color = Color(0, 1, 0, 1)
 
 [node name="UI" type="CanvasLayer" unique_id=1440981965]
+
+[node name="LocationHost" type="Control" parent="." unique_id=1800130415]
+layout_mode = 3
+anchors_preset = 0
+offset_top = -2.0
+offset_right = 1145.0
+offset_bottom = 591.0
+script = ExtResource("1_32kus")
+LocationScene = ExtResource("2_tkba0")
 
 [node name="TopBar" type="HBoxContainer" parent="." unique_id=700034013]
 offset_right = 111.0
@@ -563,6 +579,99 @@ visible = false
 [node name="PortalWindow" parent="." unique_id=389451357 instance=ExtResource("39_ecrqf")]
 visible = false
 top_level = true
+
+[node name="MysteryTools" type="Control" parent="." unique_id=1158892982]
+visible = false
+layout_mode = 3
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="Notebook" type="Button" parent="MysteryTools" unique_id=349083015]
+layout_mode = 0
+offset_left = 965.0
+offset_top = 500.0
+offset_right = 1065.0
+offset_bottom = 600.0
+
+[node name="TextureRect" type="TextureRect" parent="MysteryTools/Notebook" unique_id=1869185120]
+custom_minimum_size = Vector2(100, 100)
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 0.21100001
+offset_left = 1.0
+offset_right = 79.9
+offset_bottom = 100.0
+texture = ExtResource("42_bohus")
+expand_mode = 1
+stretch_mode = 6
+flip_h = true
+
+[node name="Portals" type="Button" parent="MysteryTools" unique_id=2024681618]
+layout_mode = 0
+offset_left = 691.0
+offset_top = 505.0
+offset_right = 791.0
+offset_bottom = 605.0
+tooltip_text = "Portals"
+
+[node name="TextureRect" type="TextureRect" parent="MysteryTools/Portals" unique_id=198293185]
+custom_minimum_size = Vector2(100, 100)
+layout_mode = 1
+anchors_preset = -1
+anchor_left = -0.020000001
+anchor_right = 0.21100001
+offset_top = -2.0
+offset_right = 80.9
+offset_bottom = 98.0
+texture = ExtResource("43_c6oog")
+expand_mode = 1
+stretch_mode = 6
+flip_h = true
+
+[node name="Recepticle" type="Button" parent="MysteryTools" unique_id=1059055063]
+layout_mode = 0
+offset_left = 174.0
+offset_top = 508.0
+offset_right = 274.0
+offset_bottom = 608.0
+tooltip_text = "Portals"
+
+[node name="TextureRect" type="TextureRect" parent="MysteryTools/Recepticle" unique_id=826043540]
+custom_minimum_size = Vector2(100, 100)
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 0.21100001
+offset_left = 1.0
+offset_right = 79.9
+offset_bottom = 100.0
+texture = ExtResource("44_unkb4")
+expand_mode = 1
+stretch_mode = 6
+flip_h = true
+
+[node name="Archivist" type="Button" parent="MysteryTools" unique_id=1238503310]
+layout_mode = 0
+offset_left = 451.0
+offset_top = 505.0
+offset_right = 551.0
+offset_bottom = 605.0
+tooltip_text = "Talk to Archivist"
+
+[node name="TextureRect" type="TextureRect" parent="MysteryTools/Archivist" unique_id=1288908509]
+custom_minimum_size = Vector2(100, 100)
+layout_mode = 1
+anchors_preset = -1
+anchor_right = 0.21100001
+offset_right = 78.9
+offset_bottom = 100.0
+texture = ExtResource("45_jvaaa")
+expand_mode = 1
+stretch_mode = 6
+flip_h = true
+
+[node name="StoryIntro" parent="." unique_id=1696207181 instance=ExtResource("46_c6oog")]
+visible = false
 
 [connection signal="pressed" from="UnitControlPanel/HBoxContainer/GridContainer/GroupUnitsBtn" to="UnitControlPanel" method="_on_group_units_btn_pressed"]
 [connection signal="pressed" from="UnitControlPanel/HBoxContainer/GridContainer/UnGroupUnitsBtn" to="UnitControlPanel" method="_on_ungroup_units_btn_pressed"]

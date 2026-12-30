@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="StoryPageData" format=3 uid="uid://bou5tw0k8p6s2"]
+
+[ext_resource type="Texture2D" uid="uid://dr11vii0jk4s3" path="res://resources/Story/MVP/Stories/The_Abbot_s_Office.jpg" id="1_l253n"]
+[ext_resource type="Texture2D" uid="uid://bj11qvjtvtid4" path="res://resources/Story/MVP/Stories/The_Abbot_Character.jpg" id="2_dd0uf"]
+[ext_resource type="Script" uid="uid://dohsbdlqtxh5m" path="res://scripts/UI/story/StoryPageData.cs" id="3_2nfmf"]
+
+[resource]
+script = ExtResource("3_2nfmf")
+Text = "
+The Abbot received me shortly afterward.
+Following a brief introduction, he explained that another member of my Order, Brother Maitheen, had recently visited the Temple.
+That explained the page's familiarity with our insignia, even this far from the larger cities.
+As for the missing time, the local dialect apparently had a peculiar habit of making entirely different words sound remarkably alike.
+
+"
+Background = ExtResource("1_l253n")
+Portrait = ExtResource("2_dd0uf")
+DisplayAlert = true
+AlertText = "New entry added"
+metadata/_custom_type_script = "uid://dohsbdlqtxh5m"

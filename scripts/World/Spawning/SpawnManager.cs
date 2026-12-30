@@ -24,6 +24,7 @@ public partial class SpawnManager : Node2D
         _gridManager = GetNode<GridManager>("/root/Main/GameWorld/Map");
         _grid = _gridManager.GetGrid();
         _pathfinding = GetNode<GridPathfinding>("/root/Main/GameWorld/GridPathfinding");
+
     }
 
     private void OnWorldInitialized()
@@ -51,15 +52,6 @@ public partial class SpawnManager : Node2D
                 PlacePlayerRandomly((BaseGameObject)area);
             }
 
-        }
-    }
-
-
-    public override void _Input(InputEvent @event)
-    {
-        if (Input.IsActionJustPressed("spawn"))
-        {
-            OnWorldInitialized();
         }
     }
 

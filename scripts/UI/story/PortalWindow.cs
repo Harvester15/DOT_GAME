@@ -1,6 +1,7 @@
 using dot_battle_signal_bus.scripts;
 using dot_battle_signal_bus.scripts.Investigation;
 using dot_battle_signal_bus.scripts.Systems;
+using dot_battle_signal_bus.scripts.UI.story;
 using Godot;
 using System;
 using System.Linq;
@@ -26,12 +27,8 @@ public partial class PortalWindow : Control
         {
             return;
         }
-        LocationManager.CurrentLocation =
-            _selectedLocation;
-
-        GetTree()
-            .ChangeSceneToFile(
-                "res://scenes/UI/locations.tscn");
+        GetNode<LocationHost>("../LocationHost").ShowLocation(_selectedLocation);
+        Hide();
     }
 
     // Called when the node enters the scene tree for the first time.
@@ -43,6 +40,11 @@ public partial class PortalWindow : Control
         SignalBus.Instance.PortalToggled += Toggle;
 
         ShowLocations();
+    }
+
+    public override void _ExitTree()
+    {
+        SignalBus.Instance.PortalToggled -= Toggle;
     }
 
     // Called every frame. 'delta' is the elapsed time since the previous frame.

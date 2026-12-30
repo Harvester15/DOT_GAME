@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 
-namespace dot_battle_signal_bus.scripts.UI
+namespace dot_battle_signal_bus.scripts.UI.story
 {
     public partial class Witnesses : Control
     {
@@ -24,9 +24,10 @@ namespace dot_battle_signal_bus.scripts.UI
             Toggle();
         }
 
-        public override void _Input(InputEvent @event)
+        public override void _ExitTree()
         {
-
+            SignalBus.Instance.DisplayWitness -= ShowWitness;
+            SignalBus.Instance.WitnessesToggled -= Toggle;
         }
         public void Toggle()
         {

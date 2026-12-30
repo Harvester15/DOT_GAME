@@ -118,18 +118,17 @@ public partial class BaseUnit : BaseGameObject
         SignalBus.Instance.UnitsGrouped += OnGrouped;
         SignalBus.Instance.UnitSelected += OnUnitSelected;
 
-        //_movement = GetNode<UnitMovement>("Movement");
-        //_visuals = GetNode<UnitVisuals>("Visuals");
+        SignalBus.Instance.ShowUnitPositions += ShowUnitPositions;
+    }
 
-        // Find all ability nodes
-        //foreach (Node child in GetChildren())
-        //{
-        //    //if (child is UnitAbility ability)
-        //    //{
-        //    //    _abilities.Add(ability);
-        //    //    ability.Initialize(this);
-        //    //}
-        //}
+    private void ShowUnitPositions()
+    {
+        var units = _gridManager.GetOccupiedCells();
+        //print all units and their positions
+        foreach (var unit in units)
+        {
+            GD.Print($"Unit {unit.Key.Name} is at grid position {unit.Value}");
+        }
     }
 
     private void OnUnitSelected(BaseUnit unit)
@@ -227,36 +226,6 @@ public partial class BaseUnit : BaseGameObject
         else
         {
             GD.Print($"Area {area.Name} entered the attack range of {this.Name}");
-        }
-    }
-
-    public override void _Input(InputEvent @event)
-    {
-        //temp reset of movements left for testing purposes
-        if (Input.IsActionJustPressed("end"))
-        {
-            MovementsLeft = 6; // Reset movements left
-                               //drawMovement(); //redraw/update movement path
-        }
-
-        if (Input.IsActionJustPressed("initialize"))
-        {
-            var sprite = GetNode<TextureRect>("/root/Main/GameWorld/Units/BaseUnit/TextureRect");
-
-
-            //TODO delete the functions
-            //ScalePlayerToCellSize();
-            //PlacePlayerRandomly();
-        }
-
-        if (Input.IsActionJustPressed("all"))
-        {
-            var units = _gridManager.GetOccupiedCells();
-            //print all units and their positions
-            foreach (var unit in units)
-            {
-                GD.Print($"Unit {unit.Key.Name} is at grid position {unit.Value}");
-            }
         }
     }
 

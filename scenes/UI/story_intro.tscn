@@ -1,0 +1,77 @@
+[gd_scene format=3 uid="uid://64wsmbj5nu5a"]
+
+[ext_resource type="Script" uid="uid://0ix8r0hofshf" path="res://scripts/UI/story/StoryIntro.cs" id="1_cwj8v"]
+[ext_resource type="Script" uid="uid://dohsbdlqtxh5m" path="res://scripts/UI/story/StoryPageData.cs" id="2_lj6t3"]
+[ext_resource type="Resource" uid="uid://b4o8y2jpmlde8" path="res://resources/Story/MVP/Stories/res/intro_1.tres" id="3_wjmvc"]
+[ext_resource type="Resource" uid="uid://c0pxdr3elmjp0" path="res://resources/Story/MVP/Stories/res/intro_2.tres" id="4_wjmvc"]
+[ext_resource type="Resource" uid="uid://bou5tw0k8p6s2" path="res://resources/Story/MVP/Stories/res/intro_3.tres" id="5_wjmvc"]
+[ext_resource type="Resource" uid="uid://cjis7xfahe4tb" path="res://resources/Story/MVP/Stories/res/intro_4.tres" id="6_wjmvc"]
+
+[node name="StoryIntro" type="Control" unique_id=1696207181]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_cwj8v")
+Pages = Array[ExtResource("2_lj6t3")]([ExtResource("3_wjmvc"), ExtResource("4_wjmvc"), ExtResource("5_wjmvc"), ExtResource("6_wjmvc")])
+
+[node name="BackGround" type="TextureRect" parent="." unique_id=641735884]
+layout_mode = 0
+offset_right = 1151.0
+offset_bottom = 647.0
+expand_mode = 2
+
+[node name="Portrait" type="TextureRect" parent="." unique_id=1994756955]
+layout_mode = 0
+offset_left = 5.0
+offset_top = 406.0
+offset_right = 243.0
+offset_bottom = 644.0
+expand_mode = 2
+
+[node name="StoryPanel" type="Panel" parent="." unique_id=1891576271]
+layout_mode = 0
+offset_left = 369.0
+offset_top = 352.0
+offset_right = 1122.0
+offset_bottom = 613.0
+
+[node name="RichTextLabel" type="RichTextLabel" parent="StoryPanel" unique_id=1804320309]
+custom_minimum_size = Vector2(50, 250)
+layout_mode = 0
+offset_left = 20.0
+offset_top = 11.0
+offset_right = 739.0
+offset_bottom = 11.0
+focus_mode = 2
+theme_override_font_sizes/normal_font_size = 19
+bbcode_enabled = true
+scroll_following = true
+selection_enabled = true
+
+[node name="NotificationLabel" type="Label" parent="." unique_id=1837511962]
+layout_mode = 0
+offset_left = 225.0
+offset_top = 313.0
+offset_right = 309.0
+offset_bottom = 353.0
+
+[node name="Navigation" type="HBoxContainer" parent="." unique_id=593699815]
+layout_mode = 0
+offset_left = 1007.0
+offset_top = 292.0
+offset_right = 1101.0
+offset_bottom = 332.0
+
+[node name="BackButton" type="Button" parent="Navigation" unique_id=1670352556]
+layout_mode = 2
+text = "back"
+
+[node name="NextButton" type="Button" parent="Navigation" unique_id=1733550705]
+layout_mode = 2
+text = "Next"
+
+[connection signal="pressed" from="Navigation/BackButton" to="." method="OnBackPressed"]
+[connection signal="pressed" from="Navigation/NextButton" to="." method="OnNextPressed"]

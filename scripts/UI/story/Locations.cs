@@ -53,7 +53,7 @@ public partial class Locations : Control
         _witnessName.Text =
             location.Witness.DisplayName;
 
-        _responseLineEdit.Text =
+        _statementLabel.Text =
             location.Description;
         _background.Texture =
             location.Background;

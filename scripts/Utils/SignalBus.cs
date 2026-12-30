@@ -121,6 +121,8 @@ namespace dot_battle_signal_bus.scripts
         [Signal] public delegate void GridToggledEventHandler();
         [Signal] public delegate void VisibleAreaToggledEventHandler();
         [Signal] public delegate void ShowUnitsToggledEventHandler();
+        [Signal] public delegate void ShowUnitPositionsEventHandler();
+        [Signal] public delegate void ShowIntroEventHandler();
 
         // To register the singleton in Godot's autoload:
         public override void _Ready()
@@ -165,6 +167,21 @@ namespace dot_battle_signal_bus.scripts
             if (@event.IsActionPressed("witnesses"))
             {
                 EmitSignal(SignalName.WitnessesToggled);
+                GetViewport().SetInputAsHandled();
+            }
+            if (@event.IsActionPressed("all"))
+            {
+                EmitSignal(SignalName.ShowUnitPositions);
+                GetViewport().SetInputAsHandled();
+            }
+            if (@event.IsActionPressed("intro"))
+            {
+                EmitSignal(SignalName.ShowIntro);
+                GetViewport().SetInputAsHandled();
+            }
+            if (@event.IsActionPressed("spawn"))
+            {
+                EmitSignal(SignalName.WorldInitialized);
                 GetViewport().SetInputAsHandled();
             }
         }

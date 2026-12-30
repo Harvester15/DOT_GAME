@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="StoryPageData" format=3 uid="uid://b4o8y2jpmlde8"]
+
+[ext_resource type="Texture2D" uid="uid://ix341ioibtmy" path="res://resources/Story/MVP/Stories/origin_intro.jpg" id="1_1sngm"]
+[ext_resource type="Script" uid="uid://dohsbdlqtxh5m" path="res://scripts/UI/story/StoryPageData.cs" id="1_qu3ll"]
+
+[resource]
+script = ExtResource("1_qu3ll")
+Text = "I was travelling in response to a summons requesting the assistance of our Order when I passed through a small town.The local Temple seemed an appropriate place to rest before continuing my journey.
+
+"
+Background = ExtResource("1_1sngm")
+metadata/_custom_type_script = "uid://dohsbdlqtxh5m"

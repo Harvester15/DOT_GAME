@@ -85,8 +85,11 @@ namespace dot_battle_signal_bus.scripts.UI
 
 
 
-        public override void _Input(InputEvent @event)
+        public override void _ExitTree()
         {
+            SignalBus.Instance.DisplayWitness -= ShowWitness;
+            SignalBus.Instance.DialogueLineShown -= DisplayDialogue;
+            SignalBus.Instance.ArchiveToggled -= Toggle;
         }
 
 
