@@ -19,6 +19,7 @@ public partial class UnitControlPanel : Panel
     private BaseUnit _enteringUnit;
     private ArmyStack _selectedStack;
     private ConfirmationDialog _splitDialog;
+    private bool? _visibleBeforeBattle;
     private UnitMovement Movement => GetNode<UnitMovement>("/root/UnitMovement");
 
     private TextureButton _groupUnitsBtn => GetNode<TextureButton>("HBoxContainer/GridContainer/GroupUnitsBtn");
@@ -35,6 +36,7 @@ public partial class UnitControlPanel : Panel
 
         SignalBus.Instance.UnitAttacked += OnUnitAttacked;
         SignalBus.Instance.CombatEnded += OnCombatEnded;
+        SignalBus.Instance.BattleReportClosed += RestoreControls;
         SignalBus.Instance.UnitDied += OnUnitDied;
         SignalBus.Instance.UnitEnteredAlly += UnitEnteresAlly;
         SignalBus.Instance.UnitExitedAlly += UnitExitsAlly;
@@ -46,6 +48,7 @@ public partial class UnitControlPanel : Panel
         SignalBus.Instance.UnitDeselected -= OnDeselected;
         SignalBus.Instance.UnitAttacked -= OnUnitAttacked;
         SignalBus.Instance.CombatEnded -= OnCombatEnded;
+        SignalBus.Instance.BattleReportClosed -= RestoreControls;
         SignalBus.Instance.UnitDied -= OnUnitDied;
         SignalBus.Instance.UnitEnteredAlly -= UnitEnteresAlly;
         SignalBus.Instance.UnitExitedAlly -= UnitExitsAlly;
@@ -62,11 +65,19 @@ public partial class UnitControlPanel : Panel
 
     private void OnCombatEnded(CombatResult combatResult)
     {
-        Visible = true;
+        if (!Movement.BattleInputBlocked) RestoreControls();
+    }
+
+    private void RestoreControls()
+    {
+        if (_visibleBeforeBattle is not bool visible) return;
+        _visibleBeforeBattle = null;
+        Visible = visible;
     }
 
     private void OnUnitAttacked(BaseUnit attacker, BaseUnit target)
     {
+        _visibleBeforeBattle ??= Visible;
         _splitDialog?.Hide();
         Visible = false;
     }

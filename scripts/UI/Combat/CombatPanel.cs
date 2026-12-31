@@ -39,7 +39,7 @@ public partial class CombatPanel : Panel
         _mapMouseFilter = MouseFilter;
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Stop;
-        foreach (var name in new[] { "MiniMapPanel", "TopBar", "TurnPanel", "UnitControlPanel", "UnitInfo", "MovementRangeVisualizer" })
+        foreach (var name in new[] { "MiniMapPanel", "TopBar", "TurnPanel", "UnitInfo", "MovementRangeVisualizer" })
         {
             var item = GetNode<CanvasItem>("../" + name);
             _mapVisibility[item] = item.Visible;
