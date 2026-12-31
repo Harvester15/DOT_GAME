@@ -71,8 +71,8 @@ namespace dot_battle_signal_bus.scripts.UI
         private void UpdateSummary(BaseUnit unit)
         {
             _summary.Text = unit != null
-                ? $"{HommField.DisplayName(unit)}   ·   HP {unit.CurrentHealth}/{unit.MaxHealth}\n" +
-                  $"DMG {HommField.DamageRange(unit)}   ·   Move {unit.MovementRange}   ·   Initiative {unit.Initiative}"
+                ? $"{HommField.DisplayName(unit)} · HP {unit.CurrentHealth}/{unit.MaxHealth}{HommField.Supplies(unit, _system)}\n" +
+                  $"DMG {HommField.DamageRange(unit, _system)} · Move {unit.MovementRange} · Initiative {unit.Initiative}"
                 : "";
         }
 
@@ -88,15 +88,24 @@ namespace dot_battle_signal_bus.scripts.UI
             {
                 int previous = _spells.Selected >= 0 ? _spells.GetSelectedId() : -1;
                 _spells.Clear();
-                foreach (var spell in HommSpell.All.Where(_system.Knows))
-                    _spells.AddItem(spell.Name, (int)spell.Id);
+                var book = unit.Data?.KnownSpells;
+                for (int i = 0; i < (book?.Count ?? 0); i++)
+                {
+                    var spell = book[i];
+                    if (spell == null) continue;
+                    _spells.AddItem($"{spell.DisplayName} · {spell.ManaCost} MP", i);
+                    _spells.SetItemTooltip(_spells.ItemCount - 1, spell.Description);
+                    _spells.SetItemDisabled(_spells.ItemCount - 1, !_system.CanAfford(unit, spell));
+                }
                 int index = previous >= 0 ? _spells.GetItemIndex(previous) : -1;
-                if (index >= 0) _spells.Select(index);
+                if (index < 0 || _spells.IsItemDisabled(index))
+                    index = Enumerable.Range(0, _spells.ItemCount).FirstOrDefault(i => !_spells.IsItemDisabled(i), -1);
+                _spells.Select(index);
             }
-            bool healing = _system?.Targeting == HommSpell.Heal;
+            bool healing = _system?.Targeting?.IsHeal == true;
             _spells.Visible = !healing && _spells.ItemCount > 0;
             _spells.Disabled = targeting;
-            _castBtn.Disabled = !active || _spells.ItemCount == 0;
+            _castBtn.Disabled = !active || (!targeting && _spells.Selected < 0);
             _castBtn.Text = targeting ? "Cancel (Esc)" : "Cast";
             _healTargets.Visible = healing;
             var menu = _healTargets.GetPopup();
@@ -106,19 +115,19 @@ namespace dot_battle_signal_bus.scripts.UI
 
             foreach (var (ally, cell) in _system.Positions)
             {
-                if (_system.ActionAt(cell)?.Spell != HommSpell.Heal) continue;
+                if (_system.ActionAt(cell)?.Spell != _system.Targeting) continue;
                 var name = ally == unit ? "Self" : HommField.DisplayName(ally);
                 menu.AddItem($"{name} · {ally.CurrentHealth}/{ally.MaxHealth} HP · {cell}", cell.Y * _system.Grid.Columns + cell.X);
             }
-            _summary.Text = $"{HommField.DisplayName(unit)} · Heal\nClick a green hex or choose an ally.";
+            _summary.Text = $"{_system.Targeting.DisplayName}{HommField.Supplies(unit, _system)}\nClick a green hex or choose an ally.";
         }
 
         private void OnHealTarget(long id)
         {
-            if (_system?.Targeting != HommSpell.Heal) return;
+            if (_system?.Targeting?.IsHeal != true) return;
             int columns = _system.Grid.Columns;
             var action = _system.ActionAt(new Vector2I((int)id % columns, (int)id / columns));
-            if (action?.Spell == HommSpell.Heal) _system.SubmitPlayerAction(action.Value);
+            if (action?.Spell == _system.Targeting) _system.SubmitPlayerAction(action.Value);
         }
 
         private void OnCast()
@@ -127,12 +136,13 @@ namespace dot_battle_signal_bus.scripts.UI
                 _system.CancelTargeting();
             else if (_system != null && _spells.Selected >= 0)
             {
-                var spell = HommSpell.All.First(s => (int)s.Id == _spells.GetSelectedId());
+                var spell = _system.ActivePlayerUnit.Data.KnownSpells[_spells.GetSelectedId()];
                 _system.BeginCastTargeting(spell);
-                if (_system.Targeting == HommSpell.Heal && _healTargets.GetPopup().ItemCount == 0)
+                if (_system.Targeting != null && !_system.Positions.Values.Any(cell => _system.ActionAt(cell)?.Spell == spell))
                 {
                     _system.CancelTargeting();
-                    _summary.Text = "No injured ally within 3 hexes.\nChoose another action.";
+                    _summary.Text = spell.IsHeal ? $"No injured ally within {spell.Range} hexes.\nChoose another action."
+                        : $"No valid target within {spell.Range} hexes.\nChoose another action.";
                 }
             }
         }

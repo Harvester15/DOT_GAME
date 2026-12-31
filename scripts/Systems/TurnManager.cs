@@ -1,5 +1,6 @@
 ﻿// TurnManager.cs
 using Godot;
+using dot_battle_signal_bus.scripts.Utils;
 using System.Collections.Generic;
 
 
@@ -75,13 +76,18 @@ public partial class TurnManager : Node
 
     private async void StartEnemyAI()
     {
-        // HOMM style: wait a moment so the player sees the UI change
-        await ToSignal(GetTree().CreateTimer(1.0f), "timeout");
-        GD.Print("AI is thinking...");
-        // Logic for AI movement here...
-
-        // When AI is done:
-        EndTurn();
+        var map = GetNodeOrNull<GridManager>("/root/Main/GameWorld/Map");
+        int turn = _turnCount;
+        try
+        {
+            await ToSignal(GetTree().CreateTimer(1.0f), "timeout");
+            if (_currentState == GameState.EnemyTurn && turn == _turnCount && IsInstanceValid(map) && map.IsInsideTree())
+                new AdventureAi(map).RunTurn();
+        }
+        finally
+        {
+            if (_currentState == GameState.EnemyTurn && turn == _turnCount) EndTurn();
+        }
     }
 
     public void EndTurn()

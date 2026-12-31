@@ -16,6 +16,7 @@
     <None Include=".godot\HommChecks\HommChecks.csproj" />
     <None Include="docs\DIALOGUES.md" />
     <None Include="docs\ENDINGS.md" />
+    <None Include="docs\HOMM_SPELLS_AND_ORDERS.md" />
     <None Include="docs\LOGBOOK_SPECS.md" />
     <None Include="docs\MECHANICS.md" />
     <None Include="docs\MVP_ROADMAP.md" />
@@ -30,5 +31,10 @@
     <None Include="docs\SCENARIO_OUTLINES.md" />
     <None Include="docs\STORY_ARCS.md" />
     <None Include="docs\TESTIMONIES.md" />
+    <None Include="resources\Spells\bless.tres" />
+    <None Include="resources\Spells\curse.tres" />
+    <None Include="resources\Spells\fireball.tres" />
+    <None Include="resources\Spells\heal.tres" />
+    <None Include="resources\Spells\magic_arrow.tres" />
   </ItemGroup>
 </Project>

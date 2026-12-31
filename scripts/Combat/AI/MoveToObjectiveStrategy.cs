@@ -4,8 +4,24 @@
     {
         public IAiAction Decide(AiContext context, AiProfile profile)
         {
-            if (!context.TryGetObjective(profile.ObjectiveId, out var objective))
-                return WaitAction.Instance;
+            foreach (var enemy in context.Enemies)
+                if (context.CanAttack(enemy)) return new AttackAction(enemy);
+
+            if (profile.BehaviorType == BehaviorType.Guard) return WaitAction.Instance;
+            var objective = profile.Destination;
+            if (profile.BehaviorType == BehaviorType.Patrol)
+            {
+                var route = profile.PatrolCells;
+                if (route == null || route.Count == 0) return WaitAction.Instance;
+                context.Waypoint %= route.Count;
+                for (int i = 0; i < route.Count && route[context.Waypoint] == context.ActorCell; i++)
+                    context.Waypoint = (context.Waypoint + 1) % route.Count;
+                objective = route[context.Waypoint];
+            }
+            else if (!string.IsNullOrWhiteSpace(profile.ObjectiveId) &&
+                     !context.TryGetObjective(profile.ObjectiveId, out objective)) return WaitAction.Instance;
+
+            if (!context.Grid.InBounds(objective)) return WaitAction.Instance;
 
             if (context.ActorCell == objective)
                 return WaitAction.Instance;

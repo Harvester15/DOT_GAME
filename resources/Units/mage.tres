@@ -6,6 +6,13 @@
 [ext_resource type="Texture2D" uid="uid://dhylja023xv13" path="res://resources/Player/playerSun.png" id="2_283hp"]
 [ext_resource type="Texture2D" uid="uid://c2u0ge33tw3p6" path="res://resources/Combat/units/player_mage_side.png" id="4_ugwx2"]
 
+[ext_resource type="Script" path="res://scripts/Combat/Logic/HommSpell.cs" id="5_spell"]
+[ext_resource type="Resource" path="res://resources/Spells/magic_arrow.tres" id="6_arrow"]
+[ext_resource type="Resource" path="res://resources/Spells/heal.tres" id="7_heal"]
+[ext_resource type="Resource" path="res://resources/Spells/fireball.tres" id="8_fire"]
+[ext_resource type="Resource" path="res://resources/Spells/bless.tres" id="9_bless"]
+[ext_resource type="Resource" path="res://resources/Spells/curse.tres" id="10_curse"]
+
 [sub_resource type="Resource" id="Resource_mbr3h"]
 script = ExtResource("1_20vga")
 DamageCount = 4
@@ -21,4 +28,5 @@ Dmg = SubResource("Resource_mbr3h")
 DefaultPortrait = ExtResource("2_283hp")
 JrpgSprite = ExtResource("4_ugwx2")
 HommSprite = ExtResource("4_ugwx2")
-KnownSpells = 3
+MaxMana = 12
+KnownSpells = Array[ExtResource("5_spell")]([ExtResource("6_arrow"), ExtResource("7_heal"), ExtResource("8_fire"), ExtResource("9_bless"), ExtResource("10_curse")])

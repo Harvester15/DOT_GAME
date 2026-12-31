@@ -9,7 +9,9 @@ namespace dot_battle_signal_bus.scripts.Combat.AI
         {
             [BehaviorType.Aggressive] = new AggressiveStrategy(),
             [BehaviorType.Escort] = new EscortStrategy(),
-            [BehaviorType.MoveToObjective] = new MoveToObjectiveStrategy()
+            [BehaviorType.MoveToObjective] = new MoveToObjectiveStrategy(),
+            [BehaviorType.Guard] = new MoveToObjectiveStrategy(),
+            [BehaviorType.Patrol] = new MoveToObjectiveStrategy()
         };
 
         public IAiStrategy Resolve(BehaviorType behavior)

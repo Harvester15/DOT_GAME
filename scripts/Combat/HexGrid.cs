@@ -11,7 +11,7 @@ namespace dot_battle_signal_bus.scripts.Combat
     /// Minimal "offset" hex grid for a HOMM-style battlefield.
     /// Columns x Rows; odd rows are offset half a cell to the right.
     /// </summary>
-    public class HexGrid
+    public class HexGrid : AI.IAiGrid
     {
         public int Columns { get; }
         public int Rows { get; }

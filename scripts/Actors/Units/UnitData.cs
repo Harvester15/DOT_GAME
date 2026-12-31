@@ -35,7 +35,9 @@ namespace dot_battle_signal_bus.scripts.Actors.Units
 
         [ExportGroup("HoMM")]
         [Export(PropertyHint.Range, "1,4,1")] public int HommAttackRange = 1;
-        [Export] public HommSpells KnownSpells;
+        [Export(PropertyHint.Range, "0,999,1")] public int MaxMana;
+        [Export(PropertyHint.Range, "0,999,1")] public int MaxAmmo;
+        [Export] public Godot.Collections.Array<HommSpell> KnownSpells = new();
     }
 
 }

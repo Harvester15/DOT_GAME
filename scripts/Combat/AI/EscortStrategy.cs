@@ -32,7 +32,7 @@ namespace dot_battle_signal_bus.scripts.Combat.AI
             {
                 var action = context.Approach(
                     threats[0],
-                    Math.Max(1, context.Actor.AttackRange));
+                    context.Reach(context.Actor));
 
                 if (action is not WaitAction)
                     return action;

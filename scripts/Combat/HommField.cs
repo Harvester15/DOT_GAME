@@ -27,6 +27,7 @@ namespace dot_battle_signal_bus.scripts.Combat
         private PanelContainer _details;
         private Label _detailsText;
         private BaseUnit _inspected;
+        private BaseUnit _areaCenter;
 
         [ExportGroup("Cursors")]
         [Export] public Texture2D AttackCursor;   // res://resources/cursors/attack.png
@@ -68,7 +69,7 @@ namespace dot_battle_signal_bus.scripts.Combat
             };
             AddChild(_details);
             Resized += FitGrid;
-            MouseExited += () => SetCursor(null);
+            MouseExited += () => { SetCursor(null); Preview(null); };
         }
 
         internal static string DisplayName(BaseUnit unit)
@@ -81,11 +82,19 @@ namespace dot_battle_signal_bus.scripts.Combat
             return unit.Name.ToString();
         }
 
-        internal static string DamageRange(BaseUnit unit)
+        internal static string Supplies(BaseUnit unit, HommCombatSystem system)
+        {
+            string text = "";
+            if (unit.Data?.MaxMana > 0) text += $" · MP {system.Mana(unit)}/{unit.Data.MaxMana}";
+            if (unit.Data?.HommAttackRange > 1) text += $" · Ammo {system.Ammo(unit)}/{unit.Data.MaxAmmo}";
+            return text;
+        }
+
+        internal static string DamageRange(BaseUnit unit, HommCombatSystem system)
         {
             var dice = unit.Data?.Dmg ?? unit.Dmg;
-            if (dice == null) return unit.Attack.ToString();
-            int bonus = unit.Attack + dice.DamageModifier;
+            if (dice == null) return system.AttackPower(unit).ToString();
+            int bonus = system.AttackPower(unit) + dice.DamageModifier;
             return $"{bonus + dice.DamageCount}–{bonus + dice.DamageCount * dice.DamageSides}";
         }
 
@@ -104,15 +113,17 @@ namespace dot_battle_signal_bus.scripts.Combat
             }
             _inspected = unit;
             var side = _system.IsPlayerSide(unit) ? "Ally" : "Enemy";
-            var range = Mathf.Clamp(unit.Data?.HommAttackRange ?? 1, 1, 4);
+            var range = _system.Reach(unit);
             _detailsText.Text = $"{DisplayName(unit)}  ·  {side}\n" +
-                $"HP  {unit.CurrentHealth}/{unit.MaxHealth}\n" +
-                $"Damage  {DamageRange(unit)} before defense\n" +
-                $"Attack  {unit.Attack}     Defense  {unit.Defense}\n" +
+                $"HP  {unit.CurrentHealth}/{unit.MaxHealth}{Supplies(unit, _system)}\n" +
+                $"Damage  {DamageRange(unit, _system)} before defense\n" +
+                $"Attack  {_system.AttackPower(unit)}     Defense  {_system.DefensePower(unit)}\n" +
                 $"Move  {unit.MovementRange}     Range  {range}     Initiative  {unit.Initiative}";
-            foreach (var spell in HommSpell.All)
-                if (unit.Data?.KnownSpells.HasFlag(spell.Id) == true)
-                    _detailsText.Text += $"\n{spell.Name}  ·  {spell.Power} {(spell.IsHeal ? "healing" : "damage")}  ·  range {spell.Range}";
+            foreach (var (effect, turns) in _system.Effects(unit))
+                _detailsText.Text += $"\n{effect.DisplayName}: {turns} turns left";
+            if (unit.Data?.KnownSpells != null)
+                foreach (var spell in unit.Data.KnownSpells)
+                    if (spell != null) _detailsText.Text += "\n" + spell.Description;
             _details.Show();
             _details.ResetSize();
             var position = point + new Vector2(16, 12);
@@ -154,6 +165,7 @@ namespace dot_battle_signal_bus.scripts.Combat
 
         public void Refresh()
         {
+            _areaCenter = null;
             CloseDetails();
             SetCursor(null);
             QueueRedraw();
@@ -206,7 +218,7 @@ namespace dot_battle_signal_bus.scripts.Combat
                     {
                         HommActionType.Move => MoveTint,
                         HommActionType.Attack => AttackTint,
-                        HommActionType.Cast => _system.Targeting.IsHeal ? new Color(0.2f, 1f, 0.4f, 0.65f) : new Color(0.7f, 0.3f, 1f, 0.65f),
+                        HommActionType.Cast => _system.Targeting.Friendly ? new Color(0.2f, 1f, 0.4f, 0.65f) : new Color(0.7f, 0.3f, 1f, 0.65f),
                         _ => DefaultTint
                     };
 
@@ -214,6 +226,10 @@ namespace dot_battle_signal_bus.scripts.Combat
                     DrawColoredPolygon(verts, tint);
                     DrawPolyline(Utils.Utils.ClosePolygon(verts), new Color(1, 1, 1, 0.35f), 1.5f);
                 }
+
+            if (_areaCenter != null && _system.Targeting != null)
+                foreach (var target in _system.AffectedUnits(_system.ActivePlayerUnit, _areaCenter, _system.Targeting))
+                    DrawPolyline(Utils.Utils.ClosePolygon(_grid.Corners(_system.Positions[target])), Colors.Orange, 4);
 
             // Units — scaled to fit a cell (not native sprite size).
             foreach (var kv in _system.Positions)
@@ -243,6 +259,13 @@ namespace dot_battle_signal_bus.scripts.Combat
                 DrawRect(new Rect2(bar, new Vector2(width * fraction, 4)),
                     _system.IsPlayerSide(unit) ? new Color("62dcad") : new Color("ff796b"));
             }
+        }
+
+        private void Preview(BaseUnit center)
+        {
+            if (_areaCenter == center) return;
+            _areaCenter = center;
+            QueueRedraw();
         }
 
         public override void _Input(InputEvent @event)
@@ -277,6 +300,7 @@ namespace dot_battle_signal_bus.scripts.Combat
             var action = cell.HasValue ? _system.ActionAt(cell.Value) : null;
             if (mouse is InputEventMouseMotion)
             {
+                Preview(action?.Spell?.Radius > 0 ? action.Value.TargetUnit : null);
                 SetCursor(action?.Type switch
                 {
                     HommActionType.Attack => AttackCursor,

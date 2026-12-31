@@ -19,7 +19,7 @@ namespace dot_battle_signal_bus.scripts.Combat.AI
 
             return context.Approach(
                 nearest,
-                Math.Max(1, context.Actor.AttackRange));
+                context.Reach(context.Actor));
         }
     }
 }

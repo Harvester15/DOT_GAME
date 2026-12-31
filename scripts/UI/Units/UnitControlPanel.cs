@@ -261,6 +261,7 @@ public partial class UnitControlPanel : Panel
 
     public void _on_end_turn_btn_pressed()
     {
+        if (Movement.IsMoving || TurnManager.Instance.CurrentState != TurnManager.GameState.PlayerTurn) return;
         GD.Print("End Turn button pressed");
         // Emit a signal to end the player's turn
         SignalBus.Instance.EmitSignal("UnitDeselected");

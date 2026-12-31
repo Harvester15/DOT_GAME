@@ -33,7 +33,7 @@ public partial class SelectionManager : Node2D
 
     public override void _UnhandledInput(InputEvent @event)
     {
-        if (!IsEnabled) return;
+        if (!IsEnabled || TurnManager.Instance.CurrentState == TurnManager.GameState.EnemyTurn) return;
 
         if (@event is InputEventMouseButton mouseEvent && mouseEvent.Pressed)
         {

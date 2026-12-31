@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="HommSpell" format=3]
+
+[ext_resource type="Script" path="res://scripts/Combat/Logic/HommSpell.cs" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+DisplayName = "Heal"
+Effect = 1
+ManaCost = 2
+Power = 6
+Range = 3

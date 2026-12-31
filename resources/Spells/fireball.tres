@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="HommSpell" format=3]
+
+[ext_resource type="Script" path="res://scripts/Combat/Logic/HommSpell.cs" id="1_spell"]
+
+[resource]
+script = ExtResource("1_spell")
+DisplayName = "Fireball"
+Effect = 0
+ManaCost = 4
+Power = 10
+Range = 4
+Radius = 1

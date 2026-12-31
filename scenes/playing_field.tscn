@@ -23,6 +23,24 @@
 [ext_resource type="Script" path="res://scripts/Inventory/ItemDefinition.cs" id="23_item"]
 [ext_resource type="Texture2D" path="res://resources/btns/abilities/swords_regular.png" id="24_blades"]
 [ext_resource type="Texture2D" path="res://resources/combat/jrpg/moonshield.png" id="25_shield"]
+[ext_resource type="Script" path="res://scripts/Combat/AI/AiAgent.cs" id="26_agent"]
+[ext_resource type="Script" path="res://scripts/Combat/AI/AiProfile.cs" id="27_profile"]
+
+[sub_resource type="Resource" id="Resource_patrol"]
+script = ExtResource("27_profile")
+BehaviorType = 4
+PatrolCells = Array[Vector2i]([Vector2i(10, 8), Vector2i(16, 8), Vector2i(16, 12), Vector2i(10, 12)])
+StepsPerTurn = 2
+
+[sub_resource type="Resource" id="Resource_guard"]
+script = ExtResource("27_profile")
+BehaviorType = 3
+
+[sub_resource type="Resource" id="Resource_march"]
+script = ExtResource("27_profile")
+BehaviorType = 2
+Destination = Vector2i(18, 10)
+StepsPerTurn = 2
 
 [sub_resource type="Resource" id="Resource_blades"]
 script = ExtResource("23_item")
@@ -128,9 +146,20 @@ UnitTeam = 2
 Data = ExtResource("13_vvje5")
 Dmg = SubResource("Resource_3vyb7")
 
+[node name="AiAgent" type="Node" parent="GameWorld/Units/BaseUnit7"]
+script = ExtResource("26_agent")
+UnitId = "patrol"
+AdventureProfile = SubResource("Resource_patrol")
+
 [node name="BaseUnit8" parent="GameWorld/Units" unique_id=992757488 instance=ExtResource("5_4fohf")]
 UnitTeam = 2
 Data = ExtResource("5_o8xnj")
+
+[node name="AiAgent" type="Node" parent="GameWorld/Units/BaseUnit8"]
+script = ExtResource("26_agent")
+UnitId = "guard"
+AdventureProfile = SubResource("Resource_guard")
+Profile = SubResource("Resource_guard")
 
 [node name="BaseUnit9" parent="GameWorld/Units" unique_id=685353689 instance=ExtResource("5_4fohf")]
 UnitTeam = 1
@@ -154,6 +183,11 @@ Data = ExtResource("12_03vc4")
 [node name="BaseUnit4" parent="GameWorld/Units" unique_id=332227422 instance=ExtResource("5_4fohf")]
 UnitTeam = 2
 Data = ExtResource("13_vvje5")
+
+[node name="AiAgent" type="Node" parent="GameWorld/Units/BaseUnit4"]
+script = ExtResource("26_agent")
+UnitId = "march"
+AdventureProfile = SubResource("Resource_march")
 
 [node name="GridPathfinding" type="Node2D" parent="GameWorld" unique_id=1246291601]
 script = ExtResource("4_af3rw")

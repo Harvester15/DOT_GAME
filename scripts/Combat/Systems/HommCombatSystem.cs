@@ -1,4 +1,5 @@
 ﻿using dot_battle_signal_bus.scripts.Combat.Interface;
+using dot_battle_signal_bus.scripts.Combat.AI;
 using dot_battle_signal_bus.scripts.Combat.Logic;
 using Godot;
 using Godot.Collections;
@@ -23,11 +24,27 @@ namespace dot_battle_signal_bus.scripts.Combat.Systems
         private Control _homm;
         private HommField _field;             // the hex renderer/input node
         private HexGrid _grid;
+        private HommAiController _ai;
         private readonly System.Collections.Generic.Dictionary<BaseUnit, Vector2I> _positions = new();
         private List<BaseUnit> _turnOrder = new();
         private TaskCompletionSource<HommAction> _pendingAction;
 
         private readonly HashSet<BaseUnit> _defending = new();
+        private sealed class Supplies
+        {
+            public int Mana, Ammo;
+            public readonly System.Collections.Generic.Dictionary<HommSpell, int> Effects = new();
+        }
+
+        private readonly System.Collections.Generic.Dictionary<BaseUnit, Supplies> _supplies = new();
+        public int Mana(BaseUnit unit) => _supplies[unit].Mana;
+        public int Ammo(BaseUnit unit) => _supplies[unit].Ammo;
+        public int Reach(BaseUnit unit) => Ammo(unit) > 0 ? Math.Max(1, unit.Data?.HommAttackRange ?? 1) : 1;
+        public IReadOnlyDictionary<HommSpell, int> Effects(BaseUnit unit) => _supplies[unit].Effects;
+        private int Modifier(BaseUnit unit, SpellStat stat) => Effects(unit).Keys
+            .Where(s => s.Stat == stat).Sum(s => s.Friendly ? s.Power : -s.Power);
+        public int AttackPower(BaseUnit unit) => unit.Attack + Modifier(unit, SpellStat.Attack);
+        public int DefensePower(BaseUnit unit) => unit.Defense + Modifier(unit, SpellStat.Defense) + (_defending.Contains(unit) ? 5 : 0);
         private readonly HashSet<BaseUnit> _playerSide = new();
         public BaseUnit ActivePlayerUnit { get; private set; }
         public HommSpell Targeting { get; private set; }
@@ -45,12 +62,17 @@ namespace dot_battle_signal_bus.scripts.Combat.Systems
         {
             _combatResult = new CombatResult();
             _positions.Clear();
+            _supplies.Clear();
             _defending.Clear();
             _playerSide.Clear();
             _playerSide.UnionWith(context._attacker);
             _grid = new HexGrid(Columns, Math.Max(Rows, Math.Max(context._attacker.Count, context._defender.Count)));
 
             DeployArmies(context._attacker, context._defender);
+            foreach (var unit in _positions.Keys)
+                _supplies[unit] = new Supplies { Mana = unit.Data?.MaxMana ?? 0, Ammo = unit.Data?.MaxAmmo ?? 0 };
+            _ai = new HommAiController();
+            _ai.RegisterAgents(_positions.Keys);
             RollInitiative();
 
             // Hand the field its data and show it.
@@ -111,6 +133,8 @@ namespace dot_battle_signal_bus.scripts.Combat.Systems
         private async Task TakeTurn(BaseUnit unit)
         {
             _defending.Remove(unit);   // defense bonus lasts only until this unit acts again
+            var effects = _supplies[unit].Effects;
+            var activeEffects = effects.Keys.ToArray();
 
             HommAction action = IsPlayerSide(unit)
                 ? await RequestPlayerAction(unit)
@@ -125,6 +149,11 @@ namespace dot_battle_signal_bus.scripts.Combat.Systems
                 case HommActionType.Wait:
                 default: break;
             }
+            foreach (var spell in activeEffects)
+            {
+                if (action.Spell == spell && action.TargetUnit == unit) continue;
+                if (--effects[spell] <= 0) effects.Remove(spell);
+            }
             _field.Refresh();
         }
 
@@ -136,9 +165,9 @@ namespace dot_battle_signal_bus.scripts.Combat.Systems
         // Apply the bonus in Attack():
         private void Attack(BaseUnit attacker, BaseUnit defender)
         {
-            int effectiveDefense = defender.Defense + (_defending.Contains(defender) ? 5 : 0);  // defend bonus
-            int damage = Dice.RollDamage(attacker) + attacker.Attack;
-            DealDamage(attacker, defender, Mathf.Max(1, damage - effectiveDefense));
+            if (_grid.Distance(_positions[attacker], _positions[defender]) > 1) _supplies[attacker].Ammo--;
+            int damage = Dice.RollDamage(attacker) + AttackPower(attacker);
+            DealDamage(attacker, defender, Mathf.Max(1, damage - DefensePower(defender)));
         }
 
         private void DealDamage(BaseUnit attacker, BaseUnit defender, int mitigated)
@@ -155,35 +184,41 @@ namespace dot_battle_signal_bus.scripts.Combat.Systems
             }
         }
 
-        private void ResolveCast(BaseUnit caster, BaseUnit target, HommSpell spell)
+        public IEnumerable<BaseUnit> AffectedUnits(BaseUnit caster, BaseUnit center, HommSpell spell)
         {
-            if (spell.IsHeal)
+            var origin = _positions[center];
+            return _positions.Where(pair => spell.Affects(IsPlayerSide(pair.Key) == IsPlayerSide(caster),
+                    pair.Key.CurrentHealth, pair.Key.MaxHealth) && _grid.Distance(origin, pair.Value) <= spell.Radius)
+                .Select(pair => pair.Key);
+        }
+
+        private void ResolveCast(BaseUnit caster, BaseUnit center, HommSpell spell)
+        {
+            _supplies[caster].Mana -= spell.ManaCost;
+            foreach (var target in AffectedUnits(caster, center, spell).ToArray())
             {
-                target.CurrentHealth = Math.Min(target.MaxHealth, target.CurrentHealth + spell.Power);
-                var bar = target.Portrait?.GetNodeOrNull<ProgressBar>("HealthBar");
-                if (bar != null) bar.Value = target.CurrentHealth;
-                SignalBus.Instance.EmitSignal(SignalBus.SignalName.UnitHealthChanged, target);
+                switch (spell.Effect)
+                {
+                    case SpellEffect.Heal:
+                        target.CurrentHealth = Math.Min(target.MaxHealth, target.CurrentHealth + spell.Power);
+                        var bar = target.Portrait?.GetNodeOrNull<ProgressBar>("HealthBar");
+                        if (bar != null) bar.Value = target.CurrentHealth;
+                        SignalBus.Instance.EmitSignal(SignalBus.SignalName.UnitHealthChanged, target);
+                        break;
+                    case SpellEffect.Damage:
+                        DealDamage(caster, target, spell.Power);
+                        break;
+                    default:
+                        _supplies[target].Effects[spell] = spell.Duration;
+                        break;
+                }
             }
-            else
-                DealDamage(caster, target, spell.Power);
         }
 
         private HommAction DecideEnemyAction(BaseUnit unit)
         {
-            var target = _positions.Keys
-                .Where(u => IsPlayerSide(u) && u.CurrentHealth > 0)
-                .OrderBy(u => _grid.Distance(_positions[unit], _positions[u]))
-                .FirstOrDefault();
-            if (target == null) return HommAction.Wait();
-
-            if (IsLegal(unit, HommAction.Attack(target)))
-                return HommAction.Attack(target);
-
-            var step = _grid.Neighbors(_positions[unit])
-                .Where(c => !IsOccupied(c))
-                .OrderBy(c => _grid.Distance(c, _positions[target]))
-                .DefaultIfEmpty(_positions[unit]).First();
-            return HommAction.Move(step);
+            var action = _ai.Decide(unit, _grid, _positions, reach: Reach, opponent: IsPlayerSide);
+            return IsLegal(unit, action) ? action : HommAction.Wait();
         }
 
         // --- UI handshake ---
@@ -196,12 +231,12 @@ namespace dot_battle_signal_bus.scripts.Combat.Systems
             return task;
         }
 
-        public bool Knows(HommSpell spell) => ActivePlayerUnit?.Data != null &&
-            HommSpell.All.Contains(spell) && ActivePlayerUnit.Data.KnownSpells.HasFlag(spell.Id);
+        public bool CanAfford(BaseUnit unit, HommSpell spell) => spell != null && unit?.Data?.KnownSpells != null &&
+            unit.Data.KnownSpells.Contains(spell) && spell.ManaCost > 0 && Mana(unit) >= spell.ManaCost;
 
         public void BeginCastTargeting(HommSpell spell)
         {
-            if (!Knows(spell)) return;
+            if (!CanAfford(ActivePlayerUnit, spell)) return;
             Targeting = spell;
             InputChanged?.Invoke();
         }
@@ -235,9 +270,9 @@ namespace dot_battle_signal_bus.scripts.Combat.Systems
             bool ally = IsPlayerSide(actor) == IsPlayerSide(target);
             return action.Type switch
             {
-                HommActionType.Attack => !ally && distance <= Math.Clamp(actor.Data?.HommAttackRange ?? 1, 1, 4),
-                HommActionType.Cast => actor == ActivePlayerUnit && Knows(action.Spell) &&
-                    action.Spell.CanTarget(ally, distance, target.CurrentHealth, target.MaxHealth),
+                HommActionType.Attack => !ally && distance <= Reach(actor),
+                HommActionType.Cast => CanAfford(actor, action.Spell) && distance <= action.Spell.Range &&
+                    action.Spell.Affects(ally, target.CurrentHealth, target.MaxHealth),
                 _ => false
             };
         }

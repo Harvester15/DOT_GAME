@@ -5,6 +5,13 @@ using System.Linq;
 
 namespace dot_battle_signal_bus.scripts.Combat.AI
 {
+    public interface IAiGrid
+    {
+        bool InBounds(Vector2I cell);
+        int Distance(Vector2I from, Vector2I to);
+        IEnumerable<Vector2I> Neighbors(Vector2I cell);
+    }
+
     public sealed class AiContext
     {
         private readonly IReadOnlyDictionary<BaseUnit, Vector2I> _positions;
@@ -13,14 +20,18 @@ namespace dot_battle_signal_bus.scripts.Combat.AI
         private readonly Func<Vector2I, bool> _isTerrainBlocked;
 
         public BaseUnit Actor { get; }
-        public HexGrid Grid { get; }
+        public IAiGrid Grid { get; }
+        public int Waypoint { get; set; }
+        public int Steps { get; set; }
+        public Func<BaseUnit, int> Reach { get; set; } = unit => Math.Max(1, unit.AttackRange);
+        public Func<BaseUnit, bool> Opponent { get; set; }
         public FactionRelations Relations { get; }
 
         public Vector2I ActorCell => _positions[Actor];
 
         public AiContext(
             BaseUnit actor,
-            HexGrid grid,
+            IAiGrid grid,
             IReadOnlyDictionary<BaseUnit, Vector2I> positions,
             IReadOnlyDictionary<string, BaseUnit> unitsById,
             IReadOnlyDictionary<string, Vector2I> objectives,
@@ -28,6 +39,7 @@ namespace dot_battle_signal_bus.scripts.Combat.AI
             Func<Vector2I, bool> isTerrainBlocked = null)
         {
             Actor = actor;
+            Steps = actor.MovementRange;
             Grid = grid;
             _positions = positions;
             _unitsById = unitsById;
@@ -45,13 +57,13 @@ namespace dot_battle_signal_bus.scripts.Combat.AI
         public bool IsAlive(BaseUnit unit)
         {
             return GodotObject.IsInstanceValid(unit) &&
-                   unit.CurrentHealth > 0 &&
+                   (unit is ArmyStack stack ? stack.Units.Count > 0 : unit.CurrentHealth > 0) &&
                    _positions.ContainsKey(unit);
         }
 
         public bool IsHostile(BaseUnit unit)
         {
-            return Relations.AreHostile(Actor.UnitTeam, unit.UnitTeam);
+            return Opponent?.Invoke(unit) ?? Relations.AreHostile(Actor.UnitTeam, unit.UnitTeam);
         }
 
         public bool IsFriendly(BaseUnit unit)
@@ -98,13 +110,13 @@ namespace dot_battle_signal_bus.scripts.Combat.AI
         {
             return IsAlive(target) &&
                    IsHostile(target) &&
-                   DistanceTo(target) <= Math.Max(1, Actor.AttackRange);
+                   DistanceTo(target) <= Reach(Actor);
         }
 
         public bool IsThreatening(BaseUnit enemy, BaseUnit protectedUnit)
         {
             return Grid.Distance(CellOf(enemy), CellOf(protectedUnit)) <=
-                   Math.Max(1, enemy.AttackRange) + 1;
+                   Reach(enemy) + 1;
         }
 
         public bool IsWalkable(Vector2I cell)
@@ -157,10 +169,10 @@ namespace dot_battle_signal_bus.scripts.Combat.AI
 
         public IAiAction FollowPath(IReadOnlyList<Vector2I> path)
         {
-            if (path == null || path.Count == 0 || Actor.MovementRange <= 0)
+            if (path == null || path.Count == 0 || Steps <= 0)
                 return WaitAction.Instance;
 
-            int steps = Math.Min(Actor.MovementRange, path.Count);
+            int steps = Math.Min(Steps, path.Count);
 
             for (int index = 0; index < steps; index++)
             {

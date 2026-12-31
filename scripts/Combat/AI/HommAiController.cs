@@ -8,6 +8,7 @@ namespace dot_battle_signal_bus.scripts.Combat.AI
     public sealed class HommAiController
     {
         private readonly AiResolver _resolver = new();
+        private readonly Dictionary<BaseUnit, int> _waypoints = new();
         private readonly Dictionary<string, BaseUnit> _unitsById =
             new(StringComparer.Ordinal);
 
@@ -75,7 +76,9 @@ namespace dot_battle_signal_bus.scripts.Combat.AI
             BaseUnit actor,
             HexGrid grid,
             IReadOnlyDictionary<BaseUnit, Vector2I> positions,
-            Func<Vector2I, bool> isTerrainBlocked = null)
+            Func<Vector2I, bool> isTerrainBlocked = null,
+            Func<BaseUnit, int> reach = null,
+            Func<BaseUnit, bool> opponent = null)
         {
             if (!GodotObject.IsInstanceValid(actor) ||
                 actor.CurrentHealth <= 0 ||
@@ -84,7 +87,8 @@ namespace dot_battle_signal_bus.scripts.Combat.AI
                 return HommAction.Wait();
             }
 
-            var profile = AiAgent.Find(actor)?.Profile ?? _defaultProfile;
+            var agent = AiAgent.Find(actor);
+            var profile = agent?.Profile ?? _defaultProfile;
 
             var context = new AiContext(
                 actor,
@@ -93,11 +97,18 @@ namespace dot_battle_signal_bus.scripts.Combat.AI
                 _unitsById,
                 _objectives,
                 Relations,
-                isTerrainBlocked);
+                isTerrainBlocked)
+            {
+                Steps = Math.Min(actor.MovementRange, profile.StepsPerTurn),
+                Waypoint = _waypoints.GetValueOrDefault(actor),
+                Opponent = opponent
+            };
+            if (reach != null) context.Reach = reach;
 
             var decision = _resolver
                 .Resolve(profile.BehaviorType)
                 .Decide(context, profile);
+            _waypoints[actor] = context.Waypoint;
 
             return decision switch
             {

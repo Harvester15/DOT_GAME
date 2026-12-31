@@ -7,6 +7,8 @@ namespace dot_battle_signal_bus.scripts.Combat.AI
     {
         [Export] public string UnitId = "";
         [Export] public AiProfile Profile;
+        [Export] public AiProfile AdventureProfile;
+        public int AdventureWaypoint { get; set; }
 
         // Allows an individual Player-team unit to be automated.
         [Export] public bool AiControlled = true;

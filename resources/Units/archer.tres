@@ -22,3 +22,4 @@ DefaultPortrait = ExtResource("2_wi41d")
 JrpgSprite = ExtResource("4_16e7g")
 HommSprite = ExtResource("4_16e7g")
 HommAttackRange = 4
+MaxAmmo = 6

@@ -9,19 +9,6 @@ namespace dot_battle_signal_bus.scripts.Combat.Logic
 {
         public enum HommActionType { Move, Attack, Defend, Wait, Cast }
 
-        [Flags]
-        public enum HommSpells { None = 0, MagicArrow = 1, Heal = 2 }
-
-        public sealed record HommSpell(HommSpells Id, string Name, int Range, int Power, bool IsHeal)
-        {
-            public static readonly HommSpell MagicArrow = new(HommSpells.MagicArrow, "Magic Arrow", 5, 8, false);
-            public static readonly HommSpell Heal = new(HommSpells.Heal, "Heal", 3, 6, true);
-            public static readonly IReadOnlyList<HommSpell> All = Array.AsReadOnly(new[] { MagicArrow, Heal });
-
-            public bool CanTarget(bool ally, int distance, int hp, int maxHp) =>
-                hp > 0 && distance <= Range && (IsHeal ? ally && hp < maxHp : !ally);
-        }
-
         /// <summary>A single resolved decision for a unit's turn.</summary>
         public readonly struct HommAction
         {
