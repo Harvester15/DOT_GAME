@@ -15,6 +15,7 @@ public partial class UnitMovement : Node
     private bool _isSelected = false;
     private Vector2[] _pathSelected;
     private bool _isMoving = false;
+    public bool IsMoving => _isMoving;
     private InputEvent _inputEvent;
     private Vector2 _clickedPosition;
     private bool _isAttacking = false;
@@ -40,17 +41,21 @@ public partial class UnitMovement : Node
     private void OnUnitDeselected()
     {
         _pathSelected = null;
+        _selectedUnit = null;
     }
 
     private void OnMapPointClicked(Vector2 position)
     {
-        if (BattleInputBlocked || _selectedUnit == null)
+        if (BattleInputBlocked || _isMoving || _selectedUnit == null || _selectedUnit.IsGrouped)
             return;
 
         if (_pathSelected != null)
         {
             if (IsClickedPointOnPath(position))
+            {
                 StartMovement(_pathSelected);
+                return;
+            }
             else
                 GetNewPath(position);
         }
@@ -69,13 +74,15 @@ public partial class UnitMovement : Node
 
     private async void StartMovement(Vector2[] path)
     {
+        _isMoving = true;
+        var mover = _selectedUnit;
+        _pathSelected = null;
         SetProcessUnhandledInput(false); // Disable input during movement
 
         foreach (Vector2 nextPoint in path)
         {
-            if (_selectedUnit.MovementsLeft <= 0)
+            if (_selectedUnit != mover || mover.MovementsLeft <= 0)
             {
-                StoppedMoving($"IN startmovement - no more movementpoints Reached position: {nextPoint}");
                 break;
             }
 
@@ -83,29 +90,37 @@ public partial class UnitMovement : Node
             if (occupant != null)
             {
                 GD.Print($"IN startmovement - Position {nextPoint} is occupied by {occupant.Name}, cannot move there.");
-                HandleCombat(occupant);
+                HandleCombat(mover, occupant);
                 break;
             }
             // Move towards the next point
             Tween tween = GetTree().CreateTween();
-            tween.TweenProperty(_selectedUnit, "position", nextPoint, 0.15f).SetTrans(Tween.TransitionType.Linear);
+            tween.TweenProperty(mover, "position", nextPoint, 0.15f).SetTrans(Tween.TransitionType.Linear);
 
             await ToSignal(tween, "finished");
-            _selectedUnit.MovementsLeft--;
+            SpendMovement(mover);
 
-            SignalBus.Instance.EmitSignal("UnitMoved", _selectedUnit, _selectedUnit.MovementsLeft);
+            SignalBus.Instance.EmitSignal("UnitMoved", mover, mover.MovementsLeft);
         }
-        StoppedMoving("IN startmovement - Finished moving along path.");
+        StoppedMoving(mover);
         SetProcessUnhandledInput(true); // Re-enable input after movement
     }
 
-    private void HandleCombat(BaseUnit target)
+    private static void SpendMovement(BaseUnit mover)
     {
-        if (_selectedUnit.UnitTeam != target.UnitTeam)
+        mover.MovementsLeft--;
+        if (mover is ArmyStack stack)
+            foreach (var member in stack.Units)
+                member.MovementsLeft = Mathf.Max(0, member.MovementsLeft - 1);
+    }
+
+    private void HandleCombat(BaseUnit mover, BaseUnit target)
+    {
+        if (mover.UnitTeam != target.UnitTeam)
         {
             GD.Print("Attacking enemy!");
-            SignalBus.Instance.EmitSignal("UnitAttacked", _selectedUnit, target);
-            _selectedUnit.MovementsLeft--;
+            SignalBus.Instance.EmitSignal("UnitAttacked", mover, target);
+            SpendMovement(mover);
             SetProcessInput(true);
         }
     }
@@ -116,16 +131,14 @@ public partial class UnitMovement : Node
     {
     }
 
-    private void StoppedMoving(string msg = null)
+    private void StoppedMoving(BaseUnit mover)
     {
-        if (!string.IsNullOrEmpty(msg))
-            GD.Print($"{msg}");
         _isMoving = false; // Stop moving if we reached the clicked position
-        _movementRangeVisualizer.ShowMovement(new Vector2[0], _selectedUnit);
-        _gridManager.UnregisterUnitFromCell(_selectedUnit);
-        var cell = Utils.WorldToGrid(_selectedUnit.GlobalPosition, _gridManager.GetCellSize());
-        _selectedUnit.GridPosition = cell;                 // keep the unit's own position authoritative
-        _gridManager.RegisterUnitOnCell(Utils.WorldToGrid(_selectedUnit.GlobalPosition, _gridManager.GetCellSize()), _selectedUnit);
+        _movementRangeVisualizer.ShowMovement(new Vector2[0], mover);
+        _gridManager.UnregisterUnitFromCell(mover);
+        var cell = Utils.WorldToGrid(mover.GlobalPosition, _gridManager.GetCellSize());
+        mover.GridPosition = cell;
+        _gridManager.RegisterUnitOnCell(cell, mover);
     }
 
     private bool IsClickedPointOnPath(Vector2 pointClicked)
@@ -154,6 +167,7 @@ public partial class UnitMovement : Node
     {
         GD.Print($"unit throwing signal {selectUnit}");
 
+        if (selectUnit != _selectedUnit) _pathSelected = null;
         _selectedUnit = selectUnit;
     }
 

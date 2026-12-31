@@ -127,9 +127,9 @@ texture_pressed = ExtResource("4_y2wyx")
 texture_hover = ExtResource("5_wm5x8")
 
 [node name="UnGroupUnitsBtn" type="TextureButton" parent="UnitControlPanel/HBoxContainer/GridContainer" unique_id=326708461]
+visible = false
 layout_mode = 2
-tooltip_text = "ungroup units"
-action_mode = 0
+tooltip_text = "Split army: choose who moves away"
 texture_normal = ExtResource("6_30qx5")
 texture_pressed = ExtResource("7_q0p1w")
 texture_hover = ExtResource("8_2qxkw")

@@ -1,4 +1,5 @@
-﻿using dot_battle_signal_bus.scripts.Combat.Systems;
+﻿using dot_battle_signal_bus.scripts.Combat;
+using dot_battle_signal_bus.scripts.Combat.Systems;
 using dot_battle_signal_bus.scripts.Combat.Logic;
 using Godot;
 using System.Linq;
@@ -17,6 +18,7 @@ namespace dot_battle_signal_bus.scripts.UI
 
         private HommCombatSystem _system;
         private OptionButton _spells;
+        private Label _summary;
 
         // Assign these in the editor (Button or TextureButton both work).
         private BaseButton _defendBtn => GetNode<BaseButton>("HBoxContainer/DefendBtn");
@@ -28,6 +30,17 @@ namespace dot_battle_signal_bus.scripts.UI
 
             _spells = new OptionButton();
             var row = GetNode<HBoxContainer>("HBoxContainer");
+            _summary = new Label
+            {
+                CustomMinimumSize = new Vector2(320, 0), ClipText = true,
+                VerticalAlignment = VerticalAlignment.Center,
+                MouseFilter = MouseFilterEnum.Stop,
+                TooltipText = "Damage is shown before defense. Right-click any unit for details."
+            };
+            _summary.AddThemeFontSizeOverride("font_size", 14);
+            _summary.AddThemeColorOverride("font_color", new Color("ffe4a6"));
+            row.AddChild(_summary);
+            row.MoveChild(_summary, 0);
             row.AddChild(_spells);
             row.MoveChild(_spells, _castBtn.GetIndex());
             _defendBtn.Pressed += () => _system?.SubmitPlayerAction(HommAction.Defend());
@@ -51,7 +64,12 @@ namespace dot_battle_signal_bus.scripts.UI
 
         private void Refresh()
         {
-            bool active = _system?.ActivePlayerUnit != null;
+            var unit = _system?.ActivePlayerUnit;
+            bool active = unit != null;
+            _summary.Text = active
+                ? $"{HommField.DisplayName(unit)}   ·   HP {unit.CurrentHealth}/{unit.MaxHealth}\n" +
+                  $"DMG {HommField.DamageRange(unit)}   ·   Move {unit.MovementRange}   ·   Initiative {unit.Initiative}"
+                : "";
             bool targeting = _system?.Targeting != null;
             _defendBtn.Disabled = _waitBtn.Disabled = !active || targeting;
             if (!targeting)

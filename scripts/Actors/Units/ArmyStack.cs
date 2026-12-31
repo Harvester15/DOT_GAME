@@ -1,5 +1,6 @@
 ﻿using dot_battle_signal_bus.scripts;
 using dot_battle_signal_bus.scripts.Actors.Units;
+using dot_battle_signal_bus.scripts.Utils;
 using Godot;
 using System.Collections.Generic;
 using System.Linq;
@@ -27,7 +28,6 @@ public partial class ArmyStack : BaseUnit
                 // We add them as children and register them
                 AddUnit(unitInstance);
             }
-            InitializeVisuals();
             InputPickable = true;
         }
 
@@ -96,21 +96,19 @@ public partial class ArmyStack : BaseUnit
     protected override void InitializeVisuals()
     {
         var lead = LeadUnit;
-        if (lead != null)
+        if (lead == null) return;
+        if (Portrait != null)
         {
-            var firstUnit = lead;
-
-            TextureRect stackIcon = new TextureRect();
-            var unitPortrait = (TextureRect)firstUnit.GetNode<TextureRect>("TextureRect").Duplicate();
-            stackIcon = unitPortrait;
-            stackIcon.Texture = unitPortrait.Texture;
-            AddChild(unitPortrait);
-            unitPortrait.Visible = true;
-            Portrait = unitPortrait;
-            CollisionShape2D stackCol = new CollisionShape2D();
-            stackCol = (CollisionShape2D)lead.GetNode<CollisionShape2D>("CollisionShape2D").Duplicate();
-            AddChild(stackCol);
+            RemoveChild(Portrait);
+            Portrait.QueueFree();
+            RemoveChild(CollisionShape);
+            CollisionShape.QueueFree();
         }
+        Portrait = (TextureRect)lead.GetNode<TextureRect>("TextureRect").Duplicate();
+        Portrait.Visible = true;
+        AddChild(Portrait);
+        CollisionShape = (CollisionShape2D)lead.GetNode<CollisionShape2D>("CollisionShape2D").Duplicate();
+        AddChild(CollisionShape);
     }
 
 
@@ -126,8 +124,7 @@ public partial class ArmyStack : BaseUnit
         SwallowUnit(unit2);
         GD.Print($"Armystack has a position: {Position} and a global position: {GlobalPosition}");
         Name = $"ArmyStack_{unit1.Name}_{unit2.Name}";
-        MovementPoints = Mathf.Min(unit1.MovementRange, unit2.MovementRange);
-        MovementsLeft = Mathf.Min(unit1.MovementsLeft, unit2.MovementsLeft);
+        UpdateStats();
         InputPickable = true;
 
         GD.Print($"ArmyStack created with name {this.Name} and movement points {this.MovementPoints}");
@@ -139,6 +136,15 @@ public partial class ArmyStack : BaseUnit
 
     public void AddUnit(BaseUnit unit)
     {
+        if (unit is ArmyStack other)
+        {
+            if (other == this) return;
+            foreach (var member in other.Units.ToArray()) AddUnit(member);
+            foreach (var pair in other.CarriedResources) AddResource(pair.Key, pair.Value);
+            other.Units.Clear();
+            other.QueueFree();
+            return;
+        }
         if (!Units.Contains(unit))
             Units.Add(unit);
         // Logic to update stack visuals (e.g., change sprite to leader)
@@ -152,11 +158,14 @@ public partial class ArmyStack : BaseUnit
         // Lowest movement range of the whole group
         MovementsLeft = Units.Min(u => u.MovementsLeft);
         MovementRange = Units.Min(u => u.MovementRange);
+        MovementPoints = MovementRange;
     }
 
 
     private void SwallowUnit(BaseUnit unit)
     {
+        if (unit is Hero leader && hero == null) hero = leader;
+        unit._isSelected = false;
         unit.IsGrouped = true;
         unit.Visible = false;
         unit.ProcessMode = ProcessModeEnum.Disabled;
@@ -171,10 +180,87 @@ public partial class ArmyStack : BaseUnit
         GD.Print($"Added unit as child of ArmyStack. Current children count: {Units.Count}");
     }
 
+    public bool CanDepartTo(GridManager map, Vector2I destination)
+    {
+        if (!map.OccupiedCells.TryGetValue(this, out var origin)) return false;
+        var delta = destination - origin;
+        return Mathf.Max(Mathf.Abs(delta.X), Mathf.Abs(delta.Y)) == 1 &&
+            Utils.IsValidGridPosition(destination, map.GridWidth, map.GridHeight) &&
+            map.GetWalkableGrid()[destination.X, destination.Y] && !map.OccupiedCells.ContainsValue(destination);
+    }
+
+    public BaseUnit Split(GridManager map, IReadOnlyCollection<BaseUnit> picked, Vector2I destination)
+    {
+        if (UnitTeam != Team.Player || picked == null || picked.Count == 0 || picked.Count >= Units.Count ||
+            !CanDepartTo(map, destination) || Units.Any(u => !IsInstanceValid(u) || u.GetParent() != this ||
+                u.CurrentHealth <= 0 || map.OccupiedCells.ContainsKey(u))) return null;
+
+        var leaving = Units.Where(u => picked.Contains(u)).ToList();
+        if (leaving.Count != picked.Count || leaving.Any(u => u.MovementsLeft <= 0)) return null;
+
+        var parent = GetParent();
+        var origin = map.OccupiedCells[this];
+        SelectedUnit = null;
+        foreach (var member in leaving)
+        {
+            Units.Remove(member);
+            member.MovementsLeft--;
+            member.GridPosition = destination;
+        }
+        hero = Units.OfType<Hero>().FirstOrDefault();
+        BaseUnit departing;
+        if (leaving.Count == 1)
+            departing = Release(leaving[0], parent);
+        else
+        {
+            var stack = new ArmyStack { UnitTeam = UnitTeam, InputPickable = true };
+            stack.Units.AddRange(leaving);
+            stack.hero = leaving.OfType<Hero>().FirstOrDefault();
+            stack.UpdateStats();
+            parent.AddChild(stack);
+            foreach (var member in leaving)
+            {
+                member.Reparent(stack, false);
+                member.Position = Vector2.Zero;
+            }
+            departing = stack;
+        }
+        departing.GridPosition = destination;
+        departing.GlobalPosition = Utils.GridToWorld(destination, map.CellSize);
+        map.RegisterUnitOnCell(destination, departing);
+
+        if (Units.Count == 1 && CarriedResources.Count == 0)
+        {
+            var remaining = Release(Units[0], parent);
+            Units.Clear();
+            remaining.GlobalPosition = GlobalPosition;
+            remaining.GridPosition = origin;
+            map.UnregisterUnitFromCell(this);
+            map.RegisterUnitOnCell(origin, remaining);
+            QueueFree();
+        }
+        else
+        {
+            GridPosition = origin;
+            UpdateStats();
+            InitializeVisuals();
+        }
+        return departing;
+    }
+
+    private static BaseUnit Release(BaseUnit member, Node parent)
+    {
+        member.Reparent(parent, false);
+        member.IsGrouped = false;
+        member._isSelected = false;
+        member.ProcessMode = ProcessModeEnum.Inherit;
+        member.Visible = true;
+        return member;
+    }
+
     public void RemoveUnit(BaseUnit unit)
     {
         Units.Remove(unit);
-        // Logic to update stack visuals if needed
     }
     public new TextureRect GetSprite()
     {

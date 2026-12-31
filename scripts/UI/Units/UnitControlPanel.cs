@@ -17,6 +17,9 @@ public partial class UnitControlPanel : Panel
     //private bool _isConnectedToUnitExitedAlly = false;
     private BaseUnit _enteredUnit;
     private BaseUnit _enteringUnit;
+    private ArmyStack _selectedStack;
+    private ConfirmationDialog _splitDialog;
+    private UnitMovement Movement => GetNode<UnitMovement>("/root/UnitMovement");
 
     private TextureButton _groupUnitsBtn => GetNode<TextureButton>("HBoxContainer/GridContainer/GroupUnitsBtn");
     private TextureButton _ungroupUnitsBtn => GetNode<TextureButton>("HBoxContainer/GridContainer/UnGroupUnitsBtn");
@@ -27,6 +30,8 @@ public partial class UnitControlPanel : Panel
         GD.Print("getting player units for unit control panel");
         GetPlayerUnits();
         _ungroupUnitsBtn.Visible = false;
+        SignalBus.Instance.UnitSelected += OnSelected;
+        SignalBus.Instance.UnitDeselected += OnDeselected;
 
         SignalBus.Instance.UnitAttacked += OnUnitAttacked;
         SignalBus.Instance.CombatEnded += OnCombatEnded;
@@ -37,6 +42,8 @@ public partial class UnitControlPanel : Panel
 
     public override void _ExitTree()
     {
+        SignalBus.Instance.UnitSelected -= OnSelected;
+        SignalBus.Instance.UnitDeselected -= OnDeselected;
         SignalBus.Instance.UnitAttacked -= OnUnitAttacked;
         SignalBus.Instance.CombatEnded -= OnCombatEnded;
         SignalBus.Instance.UnitDied -= OnUnitDied;
@@ -44,7 +51,14 @@ public partial class UnitControlPanel : Panel
         SignalBus.Instance.UnitExitedAlly -= UnitExitsAlly;
     }
 
-    // DELETE the entire _Process override and the three _isConnected* bool fields.
+    private void OnSelected(BaseUnit unit)
+    {
+        if (_selectedStack != unit) _splitDialog?.Hide();
+        _selectedStack = unit as ArmyStack;
+        _ungroupUnitsBtn.Visible = _selectedStack is { UnitTeam: BaseUnit.Team.Player, Units.Count: > 1 };
+    }
+
+    private void OnDeselected() => OnSelected(null);
 
     private void OnCombatEnded(CombatResult combatResult)
     {
@@ -53,6 +67,7 @@ public partial class UnitControlPanel : Panel
 
     private void OnUnitAttacked(BaseUnit attacker, BaseUnit target)
     {
+        _splitDialog?.Hide();
         Visible = false;
     }
 
@@ -60,18 +75,8 @@ public partial class UnitControlPanel : Panel
     {
         _playerUnits.Clear();
 
-        // 1. Get occupied cells and gather BaseUnit instances
         var occupied = _gridManager.GetOccupiedCells();
-        var units = occupied.Values.OfType<BaseGameObject>();
-
-        // 2. Find units that belong to the player's team using several heuristics via reflection
-        foreach (var unit in occupied)
-        {
-            if (((BaseUnit)unit.Key).UnitTeam == BaseUnit.Team.Player)
-            {
-                _playerUnits.Add(unit.Key as BaseUnit);
-            }
-        }
+        _playerUnits.AddRange(occupied.Keys.OfType<BaseUnit>().Where(u => u.UnitTeam == BaseUnit.Team.Player));
         GD.Print($"Found {_playerUnits.Count} player unit(s) on the map.");
     }
 
@@ -100,6 +105,7 @@ public partial class UnitControlPanel : Panel
 
     private void _on_group_units_btn_pressed()
     {
+        if (Movement.IsMoving) return;
         GD.Print("grouping units");
         if (_enteredUnit != null && _enteringUnit != null)
         {
@@ -147,7 +153,6 @@ public partial class UnitControlPanel : Panel
                 //GD.Print($"Moved UnitControlPanel to {armyStack.Position} and  a global position:{armyStack.GlobalPosition}");
             }
             GetPlayerUnits();
-            _ungroupUnitsBtn.Visible = true;
 
             SignalBus.Instance.EmitSignal("UnitsGrouped", armyStack);
             SignalBus.Instance.EmitSignal("UnitDeselected");
@@ -156,8 +161,90 @@ public partial class UnitControlPanel : Panel
 
     public void _on_ungroup_units_btn_pressed()
     {
-        GD.Print("ungrouping units");
-        _ungroupUnitsBtn.Visible = false;
+        var stack = _selectedStack;
+        if (_splitDialog != null || !IsInstanceValid(stack) || Movement.IsMoving || Movement.BattleInputBlocked ||
+            !_gridManager.OccupiedCells.TryGetValue(stack, out var origin)) return;
+
+        var dialog = new ConfirmationDialog { Title = "Split army", OkButtonText = "Move out", Exclusive = true };
+        _splitDialog = dialog;
+        AddChild(dialog);
+        dialog.VisibilityChanged += () =>
+        {
+            if (dialog.Visible) return;
+            _splitDialog = null;
+            dialog.QueueFree();
+        };
+
+        var layout = new VBoxContainer { CustomMinimumSize = new Vector2(360, 0) };
+        dialog.AddChild(layout);
+        layout.AddChild(new Label { Text = "Check the units that will move away together." });
+        var scroll = new ScrollContainer { CustomMinimumSize = new Vector2(0, 200), HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        layout.AddChild(scroll);
+        var roster = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        scroll.AddChild(roster);
+        var picked = new HashSet<BaseUnit>();
+        var directions = new OptionButton();
+        var destinations = new List<Vector2I>();
+        foreach (var (name, offset) in new (string, Vector2I)[]
+        {
+            ("North", Vector2I.Up), ("North-east", new(1, -1)), ("East", Vector2I.Right), ("South-east", new(1, 1)),
+            ("South", Vector2I.Down), ("South-west", new(-1, 1)), ("West", Vector2I.Left), ("North-west", new(-1, -1))
+        })
+        {
+            var cell = origin + offset;
+            if (!stack.CanDepartTo(_gridManager, cell)) continue;
+            directions.AddItem($"{name}  {cell}");
+            destinations.Add(cell);
+        }
+        layout.AddChild(new Label { Text = "Destination · 1 movement point per departing unit" });
+        layout.AddChild(directions);
+        var summary = new Label();
+        layout.AddChild(summary);
+
+        void Refresh()
+        {
+            int staying = stack.Units.Count - picked.Count;
+            summary.Text = destinations.Count == 0 ? "No free neighboring tile."
+                : $"Moving: {picked.Count}    Staying: {staying}    (leave at least one)";
+            dialog.GetOkButton().Disabled = destinations.Count == 0 || picked.Count == 0 || staying < 1;
+        }
+
+        foreach (var member in stack.Units)
+        {
+            var row = new HBoxContainer();
+            roster.AddChild(row);
+            row.AddChild(new TextureRect
+            {
+                Texture = member.Portrait.Texture, CustomMinimumSize = new Vector2(32, 32),
+                ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered
+            });
+            var choice = new CheckBox
+            {
+                Text = $"{member.UnitName} ({member.Name}) · {member.CurrentHealth} HP · {member.MovementsLeft} MP",
+                Disabled = member.MovementsLeft <= 0,
+                SizeFlagsHorizontal = SizeFlags.ExpandFill
+            };
+            choice.Toggled += chosen =>
+            {
+                if (chosen) picked.Add(member);
+                else picked.Remove(member);
+                Refresh();
+            };
+            row.AddChild(choice);
+        }
+        dialog.Confirmed += () =>
+        {
+            if (_selectedStack != stack || !IsInstanceValid(stack) || Movement.IsMoving || Movement.BattleInputBlocked ||
+                directions.Selected < 0 || directions.Selected >= destinations.Count) return;
+            var departing = stack.Split(_gridManager, picked, destinations[directions.Selected]);
+            if (departing == null) return;
+            _enteredUnit = _enteringUnit = null;
+            _groupUnitsBtn.Hide();
+            SignalBus.Instance.EmitSignal(SignalBus.SignalName.UnitDeselected);
+            SignalBus.Instance.EmitSignal(SignalBus.SignalName.UnitSelected, departing);
+        };
+        Refresh();
+        dialog.PopupCentered();
 
     }
 
@@ -192,6 +279,7 @@ public partial class UnitControlPanel : Panel
 
     public void OnUnitDied(BaseUnit baseUnit)
     {
+        if (baseUnit == _selectedStack || _selectedStack?.Units.Contains(baseUnit) == true) _splitDialog?.Hide();
         GD.Print("in unitcontrolpanel - unit died");
         _playerUnits.Remove(baseUnit);
     }

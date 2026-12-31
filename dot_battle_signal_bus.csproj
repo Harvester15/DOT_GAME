@@ -4,16 +4,28 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include=".godot\HommChecks\EngineDoubles.cs" />
+    <Compile Include=".godot\HommChecks\Program.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <Folder Include="scripts\Actors\Buildings\" />
     <Folder Include="scripts\UI\battle\" />
   </ItemGroup>
   <ItemGroup>
+    <None Include=".github\copilot-instructions.md" />
+    <None Include=".godot\HommChecks\HommChecks.csproj" />
     <None Include="docs\DIALOGUES.md" />
     <None Include="docs\ENDINGS.md" />
     <None Include="docs\LOGBOOK_SPECS.md" />
     <None Include="docs\MECHANICS.md" />
     <None Include="docs\MVP_ROADMAP.md" />
     <None Include="docs\MVP_VERTICAL_SLICE.md" />
+    <None Include="docs\POC1_CLUES.md" />
+    <None Include="docs\POC1_DIALOGUE.md" />
+    <None Include="docs\POC1_ECHOES.md" />
+    <None Include="docs\POC1_CHARACTERS.md" />
+    <None Include="docs\POC1_WORLD_BUILDING.md" />
+    <None Include="docs\POC1_PLOTLINE.md" />
     <None Include="docs\PLOTLINE.md" />
     <None Include="docs\SCENARIO_OUTLINES.md" />
     <None Include="docs\STORY_ARCS.md" />
