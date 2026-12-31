@@ -70,6 +70,7 @@ namespace dot_battle_signal_bus.scripts.Utils
                     foreach (var member in army.Units)
                         member.MovementsLeft = Math.Max(0, member.MovementsLeft - path.Count);
                 SignalBus.Instance.EmitSignal(SignalBus.SignalName.UnitMoved, unit, unit.MovementsLeft);
+                _map.GetNodeOrNull<Homm.AdventureSites>("../Objects")?.Visit(unit, false);
             }
 
             Dictionary<string, Vector2I> positionsById() => ids.ToDictionary(pair => pair.Key, pair => positions[pair.Value]);

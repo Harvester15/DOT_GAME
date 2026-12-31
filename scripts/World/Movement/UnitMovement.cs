@@ -104,6 +104,8 @@ public partial class UnitMovement : Node
         }
         StoppedMoving(mover);
         SetProcessUnhandledInput(true); // Re-enable input after movement
+        if (path.Length > 0 && mover.GridPosition == Utils.WorldToGrid(path[^1], _gridManager.CellSize))
+            GetNodeOrNull<dot_battle_signal_bus.scripts.Homm.AdventureSites>("/root/Main/GameWorld/Objects")?.Visit(mover, true);
     }
 
     private static void SpendMovement(BaseUnit mover)

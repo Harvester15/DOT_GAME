@@ -10,6 +10,7 @@ public partial class SpawnManager : Node2D
     [Export] public Array<Node2D> GameObjects;
 
     private GridManager _gridManager;
+    private dot_battle_signal_bus.scripts.Homm.AdventureSites Sites => GetNodeOrNull<dot_battle_signal_bus.scripts.Homm.AdventureSites>("../../Objects");
     private AStarGrid2D _grid;
     private bool _hasBeenPlaced;
     private GridPathfinding _pathfinding;
@@ -53,6 +54,31 @@ public partial class SpawnManager : Node2D
             }
 
         }
+    }
+
+    public bool TryRecruit(Vector2I town, PackedScene scene, dot_battle_signal_bus.scripts.Actors.Units.UnitData data)
+    {
+        if (scene == null || data == null || !_grid.Region.HasPoint(town)) return false;
+        for (int y = -1; y <= 1; y++)
+        for (int x = -1; x <= 1; x++)
+        {
+            var cell = town + new Vector2I(x, y);
+            if (cell == town || !_grid.Region.HasPoint(cell) || _grid.IsPointSolid(cell) || Sites?.IsSite(cell) == true ||
+                _gridManager.OccupiedCells.ContainsValue(cell)) continue;
+
+            var recruit = scene.Instantiate<BaseUnit>();
+            recruit.UnitTeam = BaseGameObject.Team.Player;
+            recruit.UnitName = string.IsNullOrWhiteSpace(data.UnitName) ? "Warrior" : data.UnitName;
+            recruit.Data = data;
+            recruit.GridPosition = cell;
+            recruit.Position = Utils.GridToWorld(cell, _gridManager.CellSize);
+            recruit._hasBeenPlaced = true;
+            GetNode<Node2D>("../../Units").AddChild(recruit, true);
+            ScalePlayerToCellSize(recruit);
+            _gridManager.RegisterUnitOnCell(cell, recruit);
+            return true;
+        }
+        return false;
     }
 
     private void ScalePlayerToCellSize(Area2D area)
@@ -169,7 +195,15 @@ public partial class SpawnManager : Node2D
         {
             GD.Print($"Placing gameObject {gameObject.Name} randomly on the grid, current position {gameObject.Position}. in spawn manager");
             // Get a random walkable position from the pathfinding system
-            gameObject.Position = _pathfinding.GetRandomWalkablePosition(_gridManager.GetWalkableGrid());
+            gameObject.Position = Vector2.Zero;
+            for (int attempt = 0; attempt < 64; attempt++)
+            {
+                var candidate = _pathfinding.GetRandomWalkablePosition(_gridManager.GetWalkableGrid());
+                var cell = Utils.WorldToGrid(candidate, _gridManager.CellSize);
+                if (candidate == Vector2.Zero || Sites?.IsSite(cell) == true || _gridManager.OccupiedCells.ContainsValue(cell)) continue;
+                gameObject.Position = candidate;
+                break;
+            }
             if (gameObject.Position == Vector2.Zero)
             {
                 GD.PrintErr("No valid walkable position found!");

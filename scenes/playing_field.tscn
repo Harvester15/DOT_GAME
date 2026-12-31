@@ -25,6 +25,11 @@
 [ext_resource type="Texture2D" path="res://resources/combat/jrpg/moonshield.png" id="25_shield"]
 [ext_resource type="Script" path="res://scripts/Combat/AI/AiAgent.cs" id="26_agent"]
 [ext_resource type="Script" path="res://scripts/Combat/AI/AiProfile.cs" id="27_profile"]
+[ext_resource type="Script" path="res://scripts/World/MapObject/AdventureSites.cs" id="28_sites"]
+[ext_resource type="Script" path="res://scripts/World/MapObject/AdventureSite.cs" id="29_site"]
+[ext_resource type="Texture2D" path="res://resources/unitinfo/goldenchest.png" id="30_chest"]
+[ext_resource type="Texture2D" path="res://resources/Story/MVP/notebook.jpg" id="31_journal"]
+[ext_resource type="Texture2D" path="res://resources/combat/3D_Animation_Style_ruins_of_a_castle_3.jpg" id="32_town"]
 
 [sub_resource type="Resource" id="Resource_patrol"]
 script = ExtResource("27_profile")
@@ -193,6 +198,35 @@ AdventureProfile = SubResource("Resource_march")
 script = ExtResource("4_af3rw")
 
 [node name="Objects" type="Node2D" parent="GameWorld" unique_id=332925800]
+script = ExtResource("28_sites")
+StartingGold = 100
+
+[node name="GoldMine" type="Area2D" parent="GameWorld/Objects"]
+script = ExtResource("29_site")
+ObjectId = "gold_mine"
+Title = "Gold Mine"
+Cell = Vector2i(11, 7)
+Yield = 50
+
+[node name="Town" type="Area2D" parent="GameWorld/Objects"]
+script = ExtResource("29_site")
+ObjectId = "stonegate"
+Kind = 1
+Title = "Stonegate"
+Cell = Vector2i(16, 10)
+Price = 50
+RecruitScene = ExtResource("5_4fohf")
+RecruitData = ExtResource("5_o8xnj")
+InteriorArt = ExtResource("32_town")
+
+[node name="House" type="Area2D" parent="GameWorld/Objects"]
+script = ExtResource("29_site")
+ObjectId = "cottage"
+Kind = 2
+Title = "Cottage"
+Cell = Vector2i(22, 13)
+ChestIcon = ExtResource("30_chest")
+BookIcon = ExtResource("31_journal")
 
 [node name="Managers" type="Node2D" parent="GameWorld" unique_id=635908946]
 
@@ -207,6 +241,17 @@ script = ExtResource("11_ovvs2")
 script = ExtResource("12_yo6lp")
 
 [node name="UI" parent="." unique_id=1773949358 instance=ExtResource("5_yidkf")]
+
+[node name="Gold" type="Label" parent="UI/TurnPanel"]
+offset_left = 5.0
+offset_top = 114.0
+offset_right = 185.0
+offset_bottom = 142.0
+mouse_filter = 1
+theme_override_colors/font_color = Color(1, 0.83, 0.32, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 5
+text = "Gold: 100 (+0)"
 
 [node name="MiniMap" parent="UI/MiniMapPanel" parent_id_path=PackedInt32Array(1773949358, 1816921731) index="0" unique_id=1410918878 node_paths=PackedStringArray("Grid", "Camera")]
 Grid = NodePath("../../../GameWorld/Map")

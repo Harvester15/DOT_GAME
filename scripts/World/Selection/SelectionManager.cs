@@ -68,6 +68,11 @@ public partial class SelectionManager : Node2D
         //what about attack?
         if (clickedObject is BaseUnit clickedUnit)
         {
+            if (clickedUnit == _activeUnit && !GetNode<UnitMovement>("/root/UnitMovement").IsMoving)
+            {
+                GetNodeOrNull<dot_battle_signal_bus.scripts.Homm.AdventureSites>("../../Objects")?.Visit(clickedUnit, true);
+                return;
+            }
             GD.Print($" Clicked on unit: {clickedUnit.Name} of type {clickedUnit.GetType()}");
             if (_activeUnit == null)
             {
