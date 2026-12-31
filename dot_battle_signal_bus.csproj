@@ -4,16 +4,16 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include=".godot\HommChecks\EngineDoubles.cs" />
-    <Compile Include=".godot\HommChecks\Program.cs" />
+    <Compile Remove=".godot\HommChecks\**" />
+    <EmbeddedResource Remove=".godot\HommChecks\**" />
   </ItemGroup>
   <ItemGroup>
+    <Folder Include=".godot\" />
     <Folder Include="scripts\Actors\Buildings\" />
     <Folder Include="scripts\UI\battle\" />
   </ItemGroup>
   <ItemGroup>
     <None Include=".github\copilot-instructions.md" />
-    <None Include=".godot\HommChecks\HommChecks.csproj" />
     <None Include="docs\DIALOGUES.md" />
     <None Include="docs\ENDINGS.md" />
     <None Include="docs\HOMM_SPELLS_AND_ORDERS.md" />
