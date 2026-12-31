@@ -9,7 +9,7 @@ namespace dot_battle_signal_bus.scripts.Combat
 {
     /// <summary>
     /// Minimal "offset" hex grid for a HOMM-style battlefield.
-    /// Columns x Rows; even-row offset layout. Pixel size is swappable.
+    /// Columns x Rows; odd rows are offset half a cell to the right.
     /// </summary>
     public class HexGrid
     {
@@ -100,23 +100,38 @@ namespace dot_battle_signal_bus.scripts.Combat
         public void FitToArea(Vector2 areaSize, Vector2 areaOrigin)
         {
             // Column spacing = HexWidth; row spacing = HexHeight * 0.75. Plus half-hex offset on odd rows.
-            HexWidth = areaSize.X / (Columns + 0.5f);
+            HexWidth = areaSize.X / (Columns + (Rows > 1 ? 0.5f : 0f));
             HexHeight = areaSize.Y / ((Rows * 0.75f) + 0.25f);
             Origin = areaOrigin + new Vector2(HexWidth * 0.5f, HexHeight * 0.5f);
         }
 
-        /// <summary>Nearest hex to a local pixel position (simple radius test).</summary>
+        public Vector2[] Corners(Vector2I cell)
+        {
+            var center = CellToWorld(cell);
+            float x = HexWidth / 2, y = HexHeight / 4;
+            return new[]
+            {
+                center + new Vector2(0, -2 * y), center + new Vector2(x, -y),
+                center + new Vector2(x, y), center + new Vector2(0, 2 * y),
+                center + new Vector2(-x, y), center + new Vector2(-x, -y)
+            };
+        }
+
         public Vector2I? WorldToCell(Vector2 local)
         {
+            if (HexWidth <= 0 || HexHeight <= 0) return null;
             for (int y = 0; y < Rows; y++)
                 for (int x = 0; x < Columns; x++)
                 {
                     var cell = new Vector2I(x, y);
-                    if (local.DistanceTo(CellToWorld(cell)) < HexWidth * 0.5f)
+                    var delta = local - CellToWorld(cell);
+                    float dx = Math.Abs(delta.X) / HexWidth;
+                    float dy = Math.Abs(delta.Y) / HexHeight;
+                    // The sloped edges run from (0, 1/2) to (1/2, 1/4) in each quadrant.
+                    if (dx <= 0.5f && dy + dx * 0.5f <= 0.5f)
                         return cell;
                 }
             return null;
-
         }
     }
 }

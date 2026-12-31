@@ -25,6 +25,59 @@ public partial class CombatPanel : Panel
     private System.Collections.Generic.Dictionary<string, Texture2D> _iconKeys = new System.Collections.Generic.Dictionary<string, Texture2D>();
     private BaseUnit _attacker;
     private BaseUnit _defender;
+    private readonly System.Collections.Generic.Dictionary<CanvasItem, bool> _mapVisibility = new();
+    private SelectionManager _selection;
+    private UnitMovement _movement;
+    private Node _mapCamera;
+    private bool _selectionEnabled, _selectionInput, _cameraInput, _movementBlocked;
+    private Rect2 _mapPanelRect;
+    private MouseFilterEnum _mapMouseFilter;
+
+    private void OpenHomm()
+    {
+        _mapPanelRect = GetRect();
+        _mapMouseFilter = MouseFilter;
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+        MouseFilter = MouseFilterEnum.Stop;
+        foreach (var name in new[] { "MiniMapPanel", "TopBar", "TurnPanel", "UnitControlPanel", "UnitInfo", "MovementRangeVisualizer" })
+        {
+            var item = GetNode<CanvasItem>("../" + name);
+            _mapVisibility[item] = item.Visible;
+            item.Hide();
+        }
+
+        _selection = GameManager.Instance.Selection;
+        _selectionEnabled = _selection.IsEnabled;
+        _selectionInput = _selection.IsProcessingUnhandledInput();
+        _selection.SetProcessUnhandledInput(false);
+        _movement = GetNode<UnitMovement>("/root/UnitMovement");
+        _movementBlocked = _movement.BattleInputBlocked;
+        _movement.BattleInputBlocked = true;
+        _mapCamera = GetNode("/root/CameraManager");
+        _cameraInput = _mapCamera.IsProcessingInput();
+        _mapCamera.SetProcessInput(false);
+    }
+
+    private void CloseHomm()
+    {
+        if (_mapVisibility.Count == 0) return;
+        foreach (var (item, visible) in _mapVisibility)
+            if (IsInstanceValid(item)) item.Visible = visible;
+        _mapVisibility.Clear();
+        if (IsInstanceValid(_selection))
+        {
+            _selection.SetEnabled(_selectionEnabled);
+            _selection.SetProcessUnhandledInput(_selectionInput);
+        }
+        if (IsInstanceValid(_movement)) _movement.BattleInputBlocked = _movementBlocked;
+        if (IsInstanceValid(_mapCamera)) _mapCamera.SetProcessInput(_cameraInput);
+        SetAnchorsPreset(LayoutPreset.TopLeft);
+        Position = _mapPanelRect.Position;
+        Size = _mapPanelRect.Size;
+        MouseFilter = _mapMouseFilter;
+    }
+
+    public override void _ExitTree() => CloseHomm();
 
     public override void _Ready()
     {
@@ -113,6 +166,7 @@ public partial class CombatPanel : Panel
 
     public void OnBattleReportClosed()
     {
+        CloseHomm();
 
         _combatLabel.Clear();
         ClearGrids();
@@ -202,6 +256,8 @@ public partial class CombatPanel : Panel
 
     public void _on_button_pressed()
     {
+        if (_mapVisibility.Count != 0) return;
+        if (_combatManager.combatSystem is HommCombatSystem) OpenHomm();
         GD.Print($"Combat button pressed, starting combat with selected combat system: {_combatManager.combatSystem.GetType().Name}");
         if (_combatManager.combatSystem is GodotObject godotSystem)
         {
@@ -212,6 +268,7 @@ public partial class CombatPanel : Panel
 
     private void OnUnitAttacked(BaseUnit attacker, BaseUnit target)
     {
+        if (_mapVisibility.Count != 0) return;
         GD.Print($"CombatPanel received CombatStarted signal: {attacker} player units vs {target} enemy units");
         Visible = true;
 

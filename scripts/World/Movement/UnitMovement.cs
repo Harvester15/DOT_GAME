@@ -7,6 +7,7 @@ using System.Linq;
 public partial class UnitMovement : Node
 {
     [Export] public BaseUnit Owner;
+    public bool BattleInputBlocked { get; set; }
     public int MovementsLeft;  // Default movement range
     private GridPathfinding _pathfinding;
     private MovementRangeVisualizer _movementRangeVisualizer => GetNode<MovementRangeVisualizer>("/root/Main/UI/MovementRangeVisualizer");
@@ -43,7 +44,7 @@ public partial class UnitMovement : Node
 
     private void OnMapPointClicked(Vector2 position)
     {
-        if (_selectedUnit == null)
+        if (BattleInputBlocked || _selectedUnit == null)
             return;
 
         if (_pathSelected != null)
@@ -137,6 +138,7 @@ public partial class UnitMovement : Node
 
     public override void _UnhandledInput(InputEvent @event)
     {
+        if (BattleInputBlocked) return;
         if (@event is InputEventMouseButton mouseEvent && mouseEvent.Pressed)
         {
         }

@@ -20,7 +20,7 @@ namespace dot_battle_signal_bus.scripts.Combat.Systems
         [Export] public int Columns = 11;
         [Export] public int Rows = 7;
 
-        private Node2D _homm;                 // visual root under CombatPanel (like `darkest`)
+        private Control _homm;
         private HommField _field;             // the hex renderer/input node
         private HexGrid _grid;
         private readonly System.Collections.Generic.Dictionary<BaseUnit, Vector2I> _positions = new();
@@ -28,11 +28,14 @@ namespace dot_battle_signal_bus.scripts.Combat.Systems
         private TaskCompletionSource<HommAction> _pendingAction;
 
         private readonly HashSet<BaseUnit> _defending = new();
-        private BaseUnit _activePlayerUnit;   // unit currently awaiting player input (needed for casting)
+        private readonly HashSet<BaseUnit> _playerSide = new();
+        public BaseUnit ActivePlayerUnit { get; private set; }
+        public HommSpell Targeting { get; private set; }
+        public event Action InputChanged;
 
         public override void _Ready()
         {
-            _homm = GetNode<Node2D>("/root/Main/UI/CombatPanel/Homm");
+            _homm = GetNode<Control>("../Homm");
             _homm.Visible = false;
             _field = _homm.GetNode<HommField>("HommField");
             this.Name = "HommCombatSystem";
@@ -41,52 +44,54 @@ namespace dot_battle_signal_bus.scripts.Combat.Systems
         public override async Task<CombatResult> Execute(CombatContext context)
         {
             _combatResult = new CombatResult();
-            _grid = new HexGrid(Columns, Rows);
+            _positions.Clear();
+            _defending.Clear();
+            _playerSide.Clear();
+            _playerSide.UnionWith(context._attacker);
+            _grid = new HexGrid(Columns, Math.Max(Rows, Math.Max(context._attacker.Count, context._defender.Count)));
 
             DeployArmies(context._attacker, context._defender);
             RollInitiative();
 
             // Hand the field its data and show it.
             _homm.Visible = true;
-            _field.Initialize(this, _grid, _positions);
-
-            _grid = new HexGrid(Columns, Rows);
-            if (_field.FieldBackground != null)
-                _grid.FitToArea(_field.FieldBackground.GetSize(), Vector2.Zero);
+            _field.Initialize(this);
 
             // Reuse the existing typed CombatStarted signal.
             SignalBus.Instance.EmitSignal(SignalBus.SignalName.CombatStarted,
                 ToArray(context._attacker), ToArray(context._defender));
 
-            await RunBattleLoop();
-
-            PopulateResult(context);
-            _homm.Visible = false;
-            SignalBus.Instance.EmitSignal(SignalBus.SignalName.CombatEnded, _combatResult);
-            return _combatResult;
+            try
+            {
+                await RunBattleLoop();
+                PopulateResult(context);
+                return _combatResult;
+            }
+            finally
+            {
+                ResetInput();
+                _field.Initialize(null);
+                _homm.Visible = false;
+            }
         }
 
         private void DeployArmies(List<BaseUnit> player, List<BaseUnit> enemy)
         {
-            for (int i = 0; i < player.Count && i < Rows; i++)
+            for (int i = 0; i < player.Count; i++)
                 Place(player[i], new Vector2I(0, i));
-            for (int i = 0; i < enemy.Count && i < Rows; i++)
+            for (int i = 0; i < enemy.Count; i++)
                 Place(enemy[i], new Vector2I(Columns - 1, i));
         }
 
         private void Place(BaseUnit unit, Vector2I cell)
         {
-            _positions[unit] = cell;
-            unit.GridPosition = cell;
+            if (IsInstanceValid(unit) && unit.CurrentHealth > 0) _positions[unit] = cell;
         }
 
         private void RollInitiative()
         {
-            foreach (var u in _positions.Keys.ToList())
-                u.Initiative = Dice.RollD10() + u.Initiative;
             _turnOrder = _positions.Keys
-                .Where(u => u.CurrentHealth > 0)
-                .OrderByDescending(u => u.Initiative).ToList();
+                .OrderByDescending(u => u.Initiative + Dice.RollD10()).ToList();
         }
 
         private async Task RunBattleLoop()
@@ -115,7 +120,7 @@ namespace dot_battle_signal_bus.scripts.Combat.Systems
             {
                 case HommActionType.Move: MoveUnit(unit, action.TargetCell); break;
                 case HommActionType.Attack: if (action.TargetUnit != null) Attack(unit, action.TargetUnit); break;
-                case HommActionType.Cast: ResolveCast(unit, action.TargetUnit); break;
+                case HommActionType.Cast: ResolveCast(unit, action.TargetUnit, action.Spell); break;
                 case HommActionType.Defend: _defending.Add(unit); break;   // grant the bonus
                 case HommActionType.Wait:
                 default: break;
@@ -125,21 +130,19 @@ namespace dot_battle_signal_bus.scripts.Combat.Systems
 
         private void MoveUnit(BaseUnit unit, Vector2I target)
         {
-            if (!_grid.InBounds(target) || IsOccupied(target)) return;
-            if (_grid.Distance(_positions[unit], target) > unit.MovementRange) return;
-            Place(unit, target);
-            SignalBus.Instance.EmitSignal(SignalBus.SignalName.UnitMoved, unit, unit.MovementsLeft);
+            if (IsLegal(unit, HommAction.Move(target))) Place(unit, target);
         }
 
         // Apply the bonus in Attack():
         private void Attack(BaseUnit attacker, BaseUnit defender)
         {
-            int reach = Mathf.Max(1, attacker.AttackRange);
-            if (_grid.Distance(_positions[attacker], _positions[defender]) > reach) return;
-
             int effectiveDefense = defender.Defense + (_defending.Contains(defender) ? 5 : 0);  // defend bonus
             int damage = Dice.RollDamage(attacker) + attacker.Attack;
-            int mitigated = Mathf.Max(1, damage - effectiveDefense);
+            DealDamage(attacker, defender, Mathf.Max(1, damage - effectiveDefense));
+        }
+
+        private void DealDamage(BaseUnit attacker, BaseUnit defender, int mitigated)
+        {
             defender.TakeDamage(mitigated);
             SignalBus.Instance.EmitSignal(SignalBus.SignalName.CombatDamage, attacker, defender, mitigated);
 
@@ -152,32 +155,17 @@ namespace dot_battle_signal_bus.scripts.Combat.Systems
             }
         }
 
-        private void ResolveCast(BaseUnit caster, BaseUnit target)
+        private void ResolveCast(BaseUnit caster, BaseUnit target, HommSpell spell)
         {
-            if (caster.Data == null || target == null) return;
-
-            if (caster.Data.SpellIsHeal)
+            if (spell.IsHeal)
             {
-                target.CurrentHealth = Mathf.Min(target.MaxHealth,
-                    target.CurrentHealth + caster.Data.SpellPower);
+                target.CurrentHealth = Math.Min(target.MaxHealth, target.CurrentHealth + spell.Power);
+                var bar = target.Portrait?.GetNodeOrNull<ProgressBar>("HealthBar");
+                if (bar != null) bar.Value = target.CurrentHealth;
                 SignalBus.Instance.EmitSignal(SignalBus.SignalName.UnitHealthChanged, target);
-                GD.Print($"{caster.UnitName} heals {target.UnitName} for {caster.Data.SpellPower}.");
             }
             else
-            {
-                int dmg = caster.Data.SpellPower;
-                target.TakeDamage(dmg);
-                SignalBus.Instance.EmitSignal(SignalBus.SignalName.CombatDamage, caster, target, dmg);
-                GD.Print($"{caster.UnitName} casts on {target.UnitName} for {dmg}.");
-
-                if (target.CurrentHealth <= 0)
-                {
-                    UpdateBattleReport(caster, target);
-                    _combatResult.AddLoss(target);
-                    _turnOrder.Remove(target);
-                    _positions.Remove(target);
-                }
-            }
+                DealDamage(caster, target, spell.Power);
         }
 
         private HommAction DecideEnemyAction(BaseUnit unit)
@@ -188,7 +176,7 @@ namespace dot_battle_signal_bus.scripts.Combat.Systems
                 .FirstOrDefault();
             if (target == null) return HommAction.Wait();
 
-            if (_grid.Distance(_positions[unit], _positions[target]) <= Mathf.Max(1, unit.AttackRange))
+            if (IsLegal(unit, HommAction.Attack(target)))
                 return HommAction.Attack(target);
 
             var step = _grid.Neighbors(_positions[unit])
@@ -202,28 +190,81 @@ namespace dot_battle_signal_bus.scripts.Combat.Systems
         private Task<HommAction> RequestPlayerAction(BaseUnit unit)
         {
             _pendingAction = new TaskCompletionSource<HommAction>();
-            _activePlayerUnit = unit;       // <-- added: BeginCastTargeting uses this
-            _field.BeginPlayerTurn(unit);   // field lights up move/attack hexes
-            return _pendingAction.Task;
+            var task = _pendingAction.Task;
+            ActivePlayerUnit = unit;
+            InputChanged?.Invoke();
+            return task;
         }
 
-        /// <summary>Called by HommActionBar when the player presses Cast.
-        /// Delegates target selection to the field; the Cast action is submitted
-        /// later when the player clicks a valid target.</summary>
-        public void BeginCastTargeting()
+        public bool Knows(HommSpell spell) => ActivePlayerUnit?.Data != null &&
+            HommSpell.All.Contains(spell) && ActivePlayerUnit.Data.KnownSpells.HasFlag(spell.Id);
+
+        public void BeginCastTargeting(HommSpell spell)
         {
-            if (_activePlayerUnit?.Data?.CanCast == true)
-                _field.EnterCastMode(_activePlayerUnit);
-            else
-                GD.Print("BeginCastTargeting: active unit cannot cast.");
+            if (!Knows(spell)) return;
+            Targeting = spell;
+            InputChanged?.Invoke();
         }
 
-        public void SubmitPlayerAction(HommAction action) => _pendingAction?.TrySetResult(action);
+        public void CancelTargeting()
+        {
+            if (Targeting == null) return;
+            Targeting = null;
+            InputChanged?.Invoke();
+        }
+
+        private void ResetInput()
+        {
+            _pendingAction = null;
+            ActivePlayerUnit = null;
+            Targeting = null;
+            InputChanged?.Invoke();
+        }
+
+        private bool IsLegal(BaseUnit actor, HommAction action)
+        {
+            if (actor == null || !_positions.TryGetValue(actor, out var from) || actor.CurrentHealth <= 0) return false;
+            if (action.Type is HommActionType.Defend or HommActionType.Wait) return true;
+            if (action.Type == HommActionType.Move)
+                return _grid.InBounds(action.TargetCell) && !IsOccupied(action.TargetCell) &&
+                    _grid.Distance(from, action.TargetCell) <= actor.MovementRange;
+
+            var target = action.TargetUnit;
+            if (target == null || !_positions.TryGetValue(target, out var to) || target.CurrentHealth <= 0) return false;
+            int distance = _grid.Distance(from, to);
+            bool ally = IsPlayerSide(actor) == IsPlayerSide(target);
+            return action.Type switch
+            {
+                HommActionType.Attack => !ally && distance <= Math.Clamp(actor.Data?.HommAttackRange ?? 1, 1, 4),
+                HommActionType.Cast => actor == ActivePlayerUnit && Knows(action.Spell) &&
+                    action.Spell.CanTarget(ally, distance, target.CurrentHealth, target.MaxHealth),
+                _ => false
+            };
+        }
+
+        private bool CanSubmit(HommAction action) => _pendingAction != null &&
+            action.Spell == Targeting && IsLegal(ActivePlayerUnit, action);
+
+        public HommAction? ActionAt(Vector2I cell)
+        {
+            var target = UnitAt(cell);
+            var action = Targeting != null ? HommAction.Cast(target, Targeting)
+                : target != null ? HommAction.Attack(target) : HommAction.Move(cell);
+            return CanSubmit(action) ? action : null;
+        }
+
+        public void SubmitPlayerAction(HommAction action)
+        {
+            if (!CanSubmit(action)) return;
+            var pending = _pendingAction;
+            ResetInput();
+            pending.TrySetResult(action);
+        }
 
         // --- Helpers ---
         public HexGrid Grid => _grid;
         public IReadOnlyDictionary<BaseUnit, Vector2I> Positions => _positions;
-        public bool IsPlayerSide(BaseUnit u) => u.UnitTeam == BaseUnit.Team.Player;
+        public bool IsPlayerSide(BaseUnit u) => _playerSide.Contains(u);
         public bool IsOccupied(Vector2I cell) => _positions.ContainsValue(cell);
         public BaseUnit UnitAt(Vector2I cell) =>
             _positions.FirstOrDefault(kv => kv.Value == cell).Key;
@@ -238,8 +279,7 @@ namespace dot_battle_signal_bus.scripts.Combat.Systems
         private void PopulateResult(CombatContext ctx)
         {
             bool playerWon = _positions.Keys.Any(u => IsPlayerSide(u) && u.CurrentHealth > 0);
-            _combatResult.Winners = (playerWon ? ctx._attacker : ctx._defender)
-                .Where(u => u.CurrentHealth > 0).ToList();
+            _combatResult.Winners = _positions.Keys.Where(u => IsPlayerSide(u) == playerWon).ToList();
         }
 
         private static Array<BaseUnit> ToArray(List<BaseUnit> units)

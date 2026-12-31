@@ -498,10 +498,24 @@ layout_mode = 2
 layout_mode = 2
 text = "current unit info"
 
-[node name="Homm" type="Node2D" parent="CombatPanel" unique_id=909730374]
+[node name="Homm" type="VBoxContainer" parent="CombatPanel" unique_id=909730374]
 visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = -12.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 8
 
-[node name="HommField" type="Node2D" parent="CombatPanel/Homm" unique_id=1392215856]
+[node name="HommField" type="Control" parent="CombatPanel/Homm" unique_id=1392215856]
+layout_mode = 2
+size_flags_vertical = 3
+clip_contents = true
 script = ExtResource("29_s44k1")
 FieldBackground = ExtResource("30_d0fau")
 HexTileTexture = ExtResource("31_r7wbc")
@@ -510,19 +524,19 @@ CastCursor = ExtResource("33_fdto5")
 MoveCursor = ExtResource("34_bo4xh")
 
 [node name="HommActionBar" type="Control" parent="CombatPanel/Homm" unique_id=16556325]
-layout_mode = 3
-anchors_preset = 0
-offset_left = 196.0
-offset_top = 411.0
-offset_right = 236.0
-offset_bottom = 451.0
-mouse_filter = 1
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
 script = ExtResource("32_55gnt")
 
 [node name="HBoxContainer" type="HBoxContainer" parent="CombatPanel/Homm/HommActionBar" unique_id=482835523]
-layout_mode = 0
-offset_right = 40.0
-offset_bottom = 40.0
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+alignment = 1
+theme_override_constants/separation = 8
 
 [node name="DefendBtn" type="Button" parent="CombatPanel/Homm/HommActionBar/HBoxContainer" unique_id=1672973835]
 layout_mode = 2
@@ -530,12 +544,11 @@ text = "Defend"
 
 [node name="WaitBtn" type="Button" parent="CombatPanel/Homm/HommActionBar/HBoxContainer" unique_id=542573754]
 layout_mode = 2
-text = "wait"
+text = "Wait"
 
 [node name="CastBtn" type="Button" parent="CombatPanel/Homm/HommActionBar/HBoxContainer" unique_id=647179874]
 layout_mode = 2
-text = "cast
-"
+text = "Cast"
 
 [node name="CombatModeSelector" type="OptionButton" parent="CombatPanel" unique_id=1223754044]
 layout_mode = 0

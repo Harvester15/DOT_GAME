@@ -1,6 +1,7 @@
 ﻿using dot_battle_signal_bus.scripts.Combat.Systems;
 using dot_battle_signal_bus.scripts.Combat.Logic;
 using Godot;
+using System.Linq;
 
 namespace dot_battle_signal_bus.scripts.UI
 {
@@ -15,78 +16,63 @@ namespace dot_battle_signal_bus.scripts.UI
     {
 
         private HommCombatSystem _system;
+        private OptionButton _spells;
 
         // Assign these in the editor (Button or TextureButton both work).
         private BaseButton _defendBtn => GetNode<BaseButton>("HBoxContainer/DefendBtn");
         private BaseButton _waitBtn => GetNode<BaseButton>("HBoxContainer/WaitBtn");
-        private BaseButton _castBtn => GetNode<BaseButton>("HBoxContainer/CastBtn");
+        private Button _castBtn => GetNode<Button>("HBoxContainer/CastBtn");
 
         public override void _Ready()
         {
 
-            _defendBtn.Pressed += OnDefend;
-            _waitBtn.Pressed += OnWait;
+            _spells = new OptionButton();
+            var row = GetNode<HBoxContainer>("HBoxContainer");
+            row.AddChild(_spells);
+            row.MoveChild(_spells, _castBtn.GetIndex());
+            _defendBtn.Pressed += () => _system?.SubmitPlayerAction(HommAction.Defend());
+            _waitBtn.Pressed += () => _system?.SubmitPlayerAction(HommAction.Wait());
             _castBtn.Pressed += OnCast;
-
-            // React to turn flow so buttons are only live on the player's turn.
-            SignalBus.Instance.CombatTurnStarted += OnTurnStarted;
-            SignalBus.Instance.CombatTurnEnded += OnTurnEnded;
-
-            SetButtonsEnabled(false);   // start disabled until a player unit acts
+            Refresh();
         }
 
         public override void _ExitTree()
         {
-            SignalBus.Instance.CombatTurnStarted -= OnTurnStarted;
-            SignalBus.Instance.CombatTurnEnded -= OnTurnEnded;
+            if (_system != null) _system.InputChanged -= Refresh;
         }
 
         public void Bind(HommCombatSystem system)
         {
+            if (_system != null) _system.InputChanged -= Refresh;
             _system = system;
-            SetButtonsEnabled(false);
+            if (_system != null) _system.InputChanged += Refresh;
+            Refresh();
         }
 
-        private void OnTurnStarted(BaseUnit unit)
+        private void Refresh()
         {
-            SetButtonsEnabled(
-                IsVisibleInTree() &&
-                GodotObject.IsInstanceValid(_system) &&
-                unit != null &&
-                _system.IsPlayerSide(unit));
-        }
-
-        //TDOD delete if not needed, since we have OnTurnStarted above
-        // private void OnTurnStarted(BaseUnit unit) => SetButtonsEnabled(_system.IsPlayerSide(unit));
-        private void OnTurnEnded(BaseUnit unit) => SetButtonsEnabled(false);
-
-        private void OnDefend()
-        {
-            SubmitAndLock(HommAction.Defend());
-        }
-
-        private void OnWait()
-        {
-            SubmitAndLock(HommAction.Wait());
+            bool active = _system?.ActivePlayerUnit != null;
+            bool targeting = _system?.Targeting != null;
+            _defendBtn.Disabled = _waitBtn.Disabled = !active || targeting;
+            if (!targeting)
+            {
+                _spells.Clear();
+                if (active)
+                    foreach (var spell in HommSpell.All.Where(_system.Knows))
+                        _spells.AddItem(spell.Name, (int)spell.Id);
+            }
+            _spells.Visible = _spells.ItemCount > 0;
+            _spells.Disabled = targeting;
+            _castBtn.Disabled = !active || !_spells.Visible;
+            _castBtn.Text = targeting ? "Cancel (Esc)" : "Cast";
         }
 
         private void OnCast()
         {
-            // Don't lock/submit yet — enter targeting mode. Submit happens on target click.
-            _system.BeginCastTargeting();
-        }
-
-        private void SubmitAndLock(HommAction action)
-        {
-            SetButtonsEnabled(false);          // prevent double-submit for one turn
-            _system.SubmitPlayerAction(action);
-        }
-
-        private void SetButtonsEnabled(bool enabled)
-        {
-            _defendBtn.Disabled = !enabled;
-            _waitBtn.Disabled = !enabled;
-            _castBtn.Disabled = !enabled;
+            if (_system?.Targeting != null)
+                _system.CancelTargeting();
+            else if (_spells.Selected >= 0)
+                _system?.BeginCastTargeting(HommSpell.All.First(s => (int)s.Id == _spells.GetSelectedId()));
         }
     }
 }

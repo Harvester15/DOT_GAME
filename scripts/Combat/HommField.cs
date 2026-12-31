@@ -1,13 +1,6 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using dot_battle_signal_bus.scripts.Combat.Systems;
-using dot_battle_signal_bus.scripts.Combat.Logic;
+﻿using dot_battle_signal_bus.scripts.Combat.Logic;
 using dot_battle_signal_bus.scripts.Combat.Systems;
 using Godot;
-using System.Collections.Generic;
 
 namespace dot_battle_signal_bus.scripts.Combat
 {
@@ -17,7 +10,7 @@ namespace dot_battle_signal_bus.scripts.Combat
     /// Visual + input layer for HOMM combat. Add as "HommField" under
     /// CombatPanel/Homm. Draws hexes/units and turns clicks into actions.
     /// </summary>
-    public partial class HommField : Node2D
+    public partial class HommField : Control
     {
         // Swappable art — assign in the editor.
         [Export] public Texture2D FieldBackground;
@@ -27,11 +20,7 @@ namespace dot_battle_signal_bus.scripts.Combat
         [Export] public Color DefaultTint = new Color(1f, 1f, 1f, 0.15f);
 
         private HommCombatSystem _system;
-        private HexGrid _grid;
-        private IReadOnlyDictionary<BaseUnit, Vector2I> _positions;
-
-        private BaseUnit _activeUnit;
-        private HashSet<Vector2I> _moveCells = new();
+        private HexGrid _grid => _system?.Grid;
 
         [ExportGroup("Cursors")]
         [Export] public Texture2D AttackCursor;   // res://resources/cursors/attack.png
@@ -39,196 +28,129 @@ namespace dot_battle_signal_bus.scripts.Combat
         [Export] public Texture2D MoveCursor;     // res://resources/cursors/move.png
 
 
-        // --- add near the top of the class ---
-        private enum FieldMode { Normal, Casting }
-        private FieldMode _mode = FieldMode.Normal;
-        private HashSet<Vector2I> _castCells = new();
-
-        /// <summary>Called by the action bar when the player presses Cast.</summary>
-        public void EnterCastMode(BaseUnit caster)
-        {
-            if (caster.Data == null || !caster.Data.CanCast) return;
-            _mode = FieldMode.Casting;
-            _castCells = _grid.CellsInRange(_positions[caster], caster.Data.SpellRange);
-            _castCells.Add(_positions[caster]); // allow self/ally targeting on own hex if desired
-            UpdateCursor();
-            QueueRedraw();
-        }
-
-        private void ExitCastMode()
-        {
-            _mode = FieldMode.Normal;
-            _castCells.Clear();
-            UpdateCursor();
-            QueueRedraw();
-        }
-
-        /// <summary>Swaps the mouse cursor based on current mode / hovered target.</summary>
-        private void UpdateCursor()
-        {
-            switch (_mode)
-            {
-                case FieldMode.Casting:
-                    SetCursor(CastCursor);
-                    break;
-                default:
-                    SetCursor(null);   // reset to arrow
-                    break;
-            }
-        }
+        private Texture2D _cursor;
 
         private void SetCursor(Texture2D tex)
         {
+            if (_cursor == tex) return;
+            _cursor = tex;
             if (tex != null)
                 Input.SetCustomMouseCursor(tex, Input.CursorShape.Arrow, tex.GetSize() / 2);
             else
                 Input.SetCustomMouseCursor(null);   // restore default
         }
 
-        public void Initialize(HommCombatSystem system, HexGrid grid,
-                               IReadOnlyDictionary<BaseUnit, Vector2I> positions)
+        public override void _Ready()
         {
+            Resized += FitGrid;
+            MouseExited += () => SetCursor(null);
+        }
+
+        private void FitGrid()
+        {
+            if (_grid == null || Size.X <= 8 || Size.Y <= 8) return;
+            var inset = new Vector2(4, 4);
+            _grid.FitToArea(Size - 2 * inset, inset);
+            QueueRedraw();
+        }
+
+        public void Initialize(HommCombatSystem system)
+        {
+            if (_system != null) _system.InputChanged -= Refresh;
             _system = system;
-            _grid = grid;
-            _positions = positions;
-            QueueRedraw();
+            if (_system != null) _system.InputChanged += Refresh;
+            FitGrid();
+            Refresh();
         }
 
-        public void BeginPlayerTurn(BaseUnit unit)
+        public override void _ExitTree() => Initialize(null);
+
+        public void Refresh()
         {
-            _activeUnit = unit;
-            _moveCells = _grid.CellsInRange(_positions[unit], unit.MovementRange);
-            SetCursor(MoveCursor);   // show move cursor while the unit can act
+            SetCursor(null);
             QueueRedraw();
         }
-
-        public void Refresh() => QueueRedraw();
 
         public override void _Draw()
         {
             if (_grid == null) return;
 
             if (FieldBackground != null)
-                DrawTexture(FieldBackground, Vector2.Zero);
+                DrawTextureRect(FieldBackground, new Rect2(Vector2.Zero, Size), false);
 
             // Hexes — drawn as polygons via shared Utils helpers.
             for (int y = 0; y < _grid.Rows; y++)
                 for (int x = 0; x < _grid.Columns; x++)
                 {
                     var cell = new Vector2I(x, y);
-                    var pos = _grid.CellToWorld(cell);
-                    var tint = DefaultTint;
-                    if (_activeUnit != null && _moveCells.Contains(cell)) tint = MoveTint;
-                    if (_mode == FieldMode.Casting && _castCells.Contains(cell))
-                        tint = new Color(0.7f, 0.3f, 1f, 0.5f);   // purple = castable
+                    var tint = _system.ActionAt(cell)?.Type switch
+                    {
+                        HommActionType.Move => MoveTint,
+                        HommActionType.Attack => AttackTint,
+                        HommActionType.Cast => _system.Targeting.IsHeal ? new Color(0.2f, 1f, 0.4f, 0.65f) : new Color(0.7f, 0.3f, 1f, 0.65f),
+                        _ => DefaultTint
+                    };
 
-                    var verts = Utils.Utils.HexCorners(pos, _grid.HexWidth, _grid.HexHeight);
+                    var verts = _grid.Corners(cell);
                     DrawColoredPolygon(verts, tint);
                     DrawPolyline(Utils.Utils.ClosePolygon(verts), new Color(1, 1, 1, 0.35f), 1.5f);
                 }
 
             // Units — scaled to fit a cell (not native sprite size).
-            foreach (var kv in _positions)
+            foreach (var kv in _system.Positions)
             {
                 var unit = kv.Key;
                 var pos = _grid.CellToWorld(kv.Value);
-                var sprite = unit.Data?.HommSprite;
+                var sprite = unit.Data?.HommSprite ?? unit.GetActiveTexture() ?? unit.Portrait?.Texture;
 
-                if (_activeUnit != null && !_system.IsPlayerSide(unit) &&
-     _grid.Distance(_positions[_activeUnit], kv.Value) <= Mathf.Max(1, _activeUnit.AttackRange))
-                    DrawColoredPolygon(Utils.Utils.HexCorners(pos, _grid.HexWidth, _grid.HexHeight), AttackTint);
+                if (unit == _system.ActivePlayerUnit)
+                    DrawPolyline(Utils.Utils.ClosePolygon(_grid.Corners(kv.Value)), Colors.Gold, 3);
 
                 if (sprite != null)
                 {
                     var texSize = sprite.GetSize();
-                    float target = Mathf.Min(_grid.HexWidth, _grid.HexHeight) * 0.9f;
+                    float target = Mathf.Min(_grid.HexWidth, _grid.HexHeight) * 0.66f;
                     float scale = target / Mathf.Max(texSize.X, texSize.Y);
                     var drawn = texSize * scale;
 
-                    bool flip = !_system.IsPlayerSide(unit);
-                    if (flip)
-                    {
-                        // Mirror horizontally but keep centered on the cell:
-                        // left edge = pos.X + drawn.X/2, width = -drawn.X.
-                        var rect = new Rect2(
-                            new Vector2(pos.X + drawn.X / 2, pos.Y - drawn.Y / 2),
-                            new Vector2(-drawn.X, drawn.Y));
-                        DrawTextureRectRegion(sprite, rect, new Rect2(Vector2.Zero, texSize));
-                    }
-                    else
-                    {
-                        DrawTextureRect(sprite, new Rect2(pos - drawn / 2, drawn), false);
-                    }
+                    DrawSetTransform(pos, 0, new Vector2(_system.IsPlayerSide(unit) ? 1 : -1, 1));
+                    DrawTextureRect(sprite, new Rect2(-drawn / 2, drawn), false);
+                    DrawSetTransform(Vector2.Zero);
                 }
             }
         }
 
-        public override void _UnhandledInput(InputEvent @event)
+        public override void _Input(InputEvent @event)
         {
-            if (_activeUnit == null) return;
-
-            // Hover: show attack cursor over valid melee/ranged targets (Normal mode only).
-            // Hover (Normal mode):
-            if (@event is InputEventMouseMotion && _mode == FieldMode.Normal)
+            if (_system?.Targeting == null || !IsVisibleInTree()) return;
+            if (@event is InputEventKey { Pressed: true, Keycode: Key.Escape } or
+                InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right })
             {
-                var hover = _grid.WorldToCell(GetLocalMousePosition());   // was WorldToCell(...)
-                var hovered = hover.HasValue ? _system.UnitAt(hover.Value) : null;
-                bool canAttack = hovered != null && !_system.IsPlayerSide(hovered) &&
-                    _grid.Distance(_positions[_activeUnit], hover.Value) <= Mathf.Max(1, _activeUnit.AttackRange);
-                SetCursor(canAttack ? AttackCursor : null);
-                return;
+                GetViewport().SetInputAsHandled();
+                _system.CancelTargeting();
             }
+        }
 
-            if (@event is not InputEventMouseButton mb || !mb.Pressed) return;
-
-            // Right-click cancels casting.
-            if (mb.ButtonIndex == MouseButton.Right && _mode == FieldMode.Casting)
+        public override void _GuiInput(InputEvent @event)
+        {
+            if (_system?.ActivePlayerUnit == null || @event is not InputEventMouse mouse) return;
+            var cell = _grid.WorldToCell(mouse.Position);
+            var action = cell.HasValue ? _system.ActionAt(cell.Value) : null;
+            if (mouse is InputEventMouseMotion)
             {
-                ExitCastMode();
-                return;
-            }
-
-            if (mb.ButtonIndex != MouseButton.Left) return;
-
-            var cell = _grid.WorldToCell(GetLocalMousePosition());
-            GD.Print($"click local={GetLocalMousePosition()} -> cell={cell}, active={_activeUnit?.UnitName}");
-            if (cell == null) return;
-            var clicked = _system.UnitAt(cell.Value);
-
-            // --- Casting mode: click a unit within spell range to cast on it ---
-            if (_mode == FieldMode.Casting)
-            {
-                if (clicked != null && _castCells.Contains(cell.Value))
+                SetCursor(action?.Type switch
                 {
-                    ExitCastMode();
-                    Submit(HommAction.Cast(clicked));
-                }
-                return;
+                    HommActionType.Attack => AttackCursor,
+                    HommActionType.Cast => CastCursor,
+                    HommActionType.Move => MoveCursor,
+                    _ => null
+                });
             }
-
-            // --- Normal mode: attack enemy in reach ---
-            if (clicked != null && !_system.IsPlayerSide(clicked) &&
-                _grid.Distance(_positions[_activeUnit], cell.Value) <= Mathf.Max(1, _activeUnit.AttackRange))
+            else if (mouse is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
             {
-                SetCursor(null);
-                Submit(HommAction.Attack(clicked));
-                return;
+                AcceptEvent();
+                if (action.HasValue) _system.SubmitPlayerAction(action.Value);
             }
-
-            // --- Normal mode: move to reachable empty hex ---
-            if (clicked == null && _moveCells.Contains(cell.Value))
-            {
-                Submit(HommAction.Move(cell.Value));
-            }
-        }
-
-        private void Submit(HommAction action)
-        {
-            _activeUnit = null;
-            _moveCells.Clear();
-            SetCursor(null);           // always restore default on action submit
-            _system.SubmitPlayerAction(action);
-            QueueRedraw();
         }
 
 

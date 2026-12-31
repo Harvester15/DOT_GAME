@@ -1,4 +1,5 @@
 ﻿using dot_battle_signal_bus.scripts.Combat;
+using dot_battle_signal_bus.scripts.Combat.Logic;
 using Godot;
 
 namespace dot_battle_signal_bus.scripts.Actors.Units
@@ -32,11 +33,9 @@ namespace dot_battle_signal_bus.scripts.Actors.Units
         [Export] public Texture2D EnemySkinOverride;
         [Export] public string UnitId;   // e.g. "goblin_grunt" — stable key for saves & factory lookup
 
-        [ExportGroup("Spell (basic)")]
-        [Export] public bool CanCast = false;
-        [Export] public int SpellPower = 15;     // damage to enemy / heal to ally
-        [Export] public int SpellRange = 4;      // hex range
-        [Export] public bool SpellIsHeal = false;
+        [ExportGroup("HoMM")]
+        [Export(PropertyHint.Range, "1,4,1")] public int HommAttackRange = 1;
+        [Export] public HommSpells KnownSpells;
     }
 
 }

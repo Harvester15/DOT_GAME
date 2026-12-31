@@ -21,3 +21,4 @@ UnitRace = ExtResource("5_k53sl")
 DefaultPortrait = ExtResource("2_wi41d")
 JrpgSprite = ExtResource("4_16e7g")
 HommSprite = ExtResource("4_16e7g")
+HommAttackRange = 4
