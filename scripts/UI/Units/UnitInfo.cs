@@ -5,9 +5,9 @@ using System.Text;
 
 public partial class UnitInfo : PanelContainer
 {
-    private MarginContainer _UnitView => GetNode<MarginContainer>("SingleUnitContainer");
-    private VBoxContainer _groupView => GetNode<VBoxContainer>("GroupContainer");
-    private GridContainer _groupInfoGrid => GetNode<GridContainer>("GroupContainer/MarginContainer/ScrollContainer/GridContainer");
+    private MarginContainer _UnitView;
+    private VBoxContainer _groupView;
+    private GridContainer _groupInfoGrid => _groupView.GetNode<GridContainer>("MarginContainer/ScrollContainer/GridContainer");
 
     private BaseUnit _selectedUnit;
     private HeroInventory _inventory;
@@ -16,6 +16,14 @@ public partial class UnitInfo : PanelContainer
 
     public override void _Ready()
     {
+        _UnitView = GetNode<MarginContainer>("SingleUnitContainer");
+        _groupView = GetNode<VBoxContainer>("GroupContainer");
+        var columns = new HBoxContainer();
+        AddChild(columns);
+        _groupView.Reparent(columns, false);
+        _UnitView.Reparent(columns, false);
+        _groupView.CustomMinimumSize = new Vector2(136, 180);
+        _UnitView.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _carriedItems = _UnitView.GetNode<VBoxContainer>("VBoxContainer/CarriedItems");
         _icons = _carriedItems.GetNode<HBoxContainer>("Scroll/Icons");
         this.Visible = false;
@@ -64,26 +72,34 @@ public partial class UnitInfo : PanelContainer
         GD.Print($"UNITINFO - Updating group info for: {group.UnitName} with a unit count of: {group.Units.Count}");
         foreach (var unit in group.Units)
         {
-            TextureRect textureRect = unit.Portrait.Duplicate() as TextureRect;
+            var textureRect = new TextureRect { Texture = unit.Portrait.Texture };
 
             textureRect.MouseFilter = MouseFilterEnum.Stop;
             textureRect.TooltipText = unit.UnitName;
             textureRect.GuiInput += input =>
             {
                 if (input is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left })
-                    group.SelectUnit(unit);
+                    InspectMember(group, unit);
             };
 
 
-            textureRect.CustomMinimumSize = new Vector2(30, 30);
-            textureRect.ExpandMode = TextureRect.ExpandModeEnum.FitWidth;
-            textureRect.StretchMode = TextureRect.StretchModeEnum.KeepAspect;
-            var healthbar = textureRect.GetNode<ProgressBar>("HealthBar");
-            healthbar.MouseFilter = MouseFilterEnum.Ignore;
-            healthbar.LayoutMode = 1;
-            healthbar.AnchorsPreset = 12;            
+            textureRect.CustomMinimumSize = new Vector2(32, 32);
+            textureRect.ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize;
+            textureRect.StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered;
             _groupInfoGrid.AddChild(textureRect);
         }
+        InspectMember(group, group.SelectedUnit ?? group.LeadUnit);
+    }
+
+    private void InspectMember(ArmyStack group, BaseUnit member)
+    {
+        if (group != _selectedUnit || member == null || !group.Units.Contains(member)) return;
+        group.SelectUnit(member);
+        BindInventory(member.Inventory);
+        int index = group.Units.IndexOf(member);
+        for (int i = 0; i < _groupInfoGrid.GetChildCount(); i++)
+            _groupInfoGrid.GetChild<TextureRect>(i).Modulate = i == index ? Colors.White : new Color(0.65f, 0.65f, 0.65f);
+        _groupView.GetNode<Label>("GridContainer/GroupLabel").Text = $"Unit {index + 1}/{group.Units.Count}";
         UpdateAllInfo(group);
     }
 
@@ -104,7 +120,7 @@ public partial class UnitInfo : PanelContainer
         _selectedUnit = unit;
         BindInventory(unit.Inventory);
         Visible = true;
-        _UnitView.Visible = unit is not ArmyStack;
+        _UnitView.Visible = true;
         _groupView.Visible = unit is ArmyStack;
         if (unit is ArmyStack group)
             OnGrouped(group);
@@ -117,10 +133,10 @@ public partial class UnitInfo : PanelContainer
         if (_selectedUnit is ArmyStack) ClearGroupInfo();
         _selectedUnit = null;
         BindInventory(null);
-        GetNode<Label>("SingleUnitContainer/VBoxContainer/GridContainer/UnitName").Text = "";
-        GetNode<TextureRect>("SingleUnitContainer/VBoxContainer/Portrait").Texture = null;
-        GetNode<Label>("SingleUnitContainer/VBoxContainer/GridContainer/HealthPoints").Text = "";
-        GetNode<Label>("SingleUnitContainer/VBoxContainer/GridContainer/MovementPoints").Text = "";
+        _UnitView.GetNode<Label>("VBoxContainer/GridContainer/UnitName").Text = "";
+        _UnitView.GetNode<TextureRect>("VBoxContainer/Portrait").Texture = null;
+        _UnitView.GetNode<Label>("VBoxContainer/GridContainer/HealthPoints").Text = "";
+        _UnitView.GetNode<Label>("VBoxContainer/GridContainer/MovementPoints").Text = "";
         // ... etc
         this.Visible = false; // Hide the unit info panel
     }
@@ -194,26 +210,23 @@ public partial class UnitInfo : PanelContainer
 
     private void UpdateAllInfo(BaseUnit unit)
     {
-        if (unit == null || unit != _selectedUnit) return;
-        GD.Print("Updating unit info for: " + unit.UnitName);
-        if (unit is ArmyStack)
+        if (unit == null) return;
+        if (_selectedUnit is ArmyStack stack)
         {
-            _UnitView.Visible = false;
-            _groupView.Visible = true;
-            GetNode<Label>("GroupContainer/GridContainer/MovementPoints").Text = unit.MovementsLeft.ToString();
-
-            return;
+            if (unit != stack && unit != stack.SelectedUnit) return;
+            _groupView.GetNode<Label>("GridContainer/MovementPoints").Text = stack.MovementsLeft.ToString();
+            unit = stack.SelectedUnit;
+            if (!IsInstanceValid(unit)) return;
         }
-
-        
-        // Update all UI elements
-        GetNode<Label>("SingleUnitContainer/VBoxContainer/GridContainer/UnitName").Text = unit.UnitName;
-        GetNode<TextureRect>("SingleUnitContainer/VBoxContainer/Portrait").Texture = unit.Portrait.Texture;
-        GetNode<Label>("SingleUnitContainer/VBoxContainer/GridContainer/HealthPoints").Text = unit.CurrentHealth.ToString();
-        GetNode<Label>("SingleUnitContainer/VBoxContainer/GridContainer/MovementPoints").Text = unit.MovementsLeft.ToString();
-        GetNode<Label>("SingleUnitContainer/VBoxContainer/GridContainer/DefensePoints").Text = unit.Defense.ToString();
-        GetNode<TextureRect>("SingleUnitContainer/VBoxContainer/GridContainer/AttackTag").Texture = unit.Data.AttackIcon;
-        GetNode<Label>("SingleUnitContainer/VBoxContainer/GridContainer/AttackPoints").Text = unit.Attack.ToString();
+        else if (unit != _selectedUnit) return;
+        var stats = _UnitView.GetNode<GridContainer>("VBoxContainer/GridContainer");
+        stats.GetNode<Label>("UnitName").Text = unit.UnitName;
+        _UnitView.GetNode<TextureRect>("VBoxContainer/Portrait").Texture = unit.Portrait.Texture;
+        stats.GetNode<Label>("HealthPoints").Text = unit.CurrentHealth.ToString();
+        stats.GetNode<Label>("MovementPoints").Text = unit.MovementsLeft.ToString();
+        stats.GetNode<Label>("DefensePoints").Text = unit.Defense.ToString();
+        stats.GetNode<TextureRect>("AttackTag").Texture = unit.Data?.AttackIcon;
+        stats.GetNode<Label>("AttackPoints").Text = unit.Attack.ToString();
         // ... etc
     }
 

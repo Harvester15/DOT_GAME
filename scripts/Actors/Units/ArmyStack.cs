@@ -54,14 +54,11 @@ public partial class ArmyStack : BaseUnit
     {
         if (!Units.Contains(unit)) return;
         SelectedUnit = unit;
-        SignalBus.Instance.EmitSignal(SignalBus.SignalName.UnitSelected, unit);
     }
 
     public void DeselectUnit()
     {
-        if (SelectedUnit == null) return;
         SelectedUnit = null;
-        SignalBus.Instance.EmitSignal(SignalBus.SignalName.UnitDeselected);
     }
 
     /// <summary>Make a unit the leader (reorders so it displays on top). No-op for the hero.</summary>
@@ -115,7 +112,8 @@ public partial class ArmyStack : BaseUnit
 
     public ArmyStack CreateUnit(BaseUnit unit1, BaseUnit unit2)
     {
-
+        Position = unit1.Position;
+        UnitTeam = unit1.UnitTeam;
         Units.Add(unit1);
         Units.Add(unit2);
 
@@ -139,17 +137,25 @@ public partial class ArmyStack : BaseUnit
         if (unit is ArmyStack other)
         {
             if (other == this) return;
-            foreach (var member in other.Units.ToArray()) AddUnit(member);
+            var previousLead = LeadUnit;
+            foreach (var member in other.Units.ToArray())
+            {
+                Units.Add(member);
+                SwallowUnit(member);
+            }
             foreach (var pair in other.CarriedResources) AddResource(pair.Key, pair.Value);
             other.Units.Clear();
+            other.DeselectUnit();
             other.QueueFree();
+            UpdateStats();
+            if (LeadUnit != previousLead) InitializeVisuals();
             return;
         }
-        if (!Units.Contains(unit))
-            Units.Add(unit);
-        // Logic to update stack visuals (e.g., change sprite to leader)
+        if (Units.Contains(unit)) return;
+        Units.Add(unit);
         SwallowUnit(unit);
         UpdateStats();
+        if (Portrait != null && LeadUnit == unit) InitializeVisuals();
     }
 
     private void UpdateStats()
@@ -177,6 +183,8 @@ public partial class ArmyStack : BaseUnit
                 parent.AddChild(this);
         }
         AddChild(unit);
+        unit.Position = Vector2.Zero;
+        unit.GridPosition = GridPosition;
         GD.Print($"Added unit as child of ArmyStack. Current children count: {Units.Count}");
     }
 

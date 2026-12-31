@@ -167,15 +167,21 @@ public partial class GridPathfinding : Node2D
         
 
 
-        Vector2I startGrid = Utils.WorldToGrid(_player.Position, _gridManager.GetCellSize());
+        Vector2I startGrid = Utils.WorldToGrid(_player.GlobalPosition, _gridManager.GetCellSize());
         Vector2I endGrid = Utils.WorldToGrid(clickedPoint, _gridManager.GetCellSize());
 
         GD.Print($"end point position: {Utils.GridToWorld(endGrid, _gridManager.GetCellSize())}");
 
         GD.Print($"GridPathfinding: Start grid {startGrid}, End grid {endGrid}");
 
-        // Calculate path between grid positions
-        PathPoints = _gridManager.GetGrid().GetIdPath(startGrid, endGrid).Slice(1);
+        var grid = _gridManager.GetGrid();
+        if (!grid.Region.HasPoint(startGrid) || !grid.Region.HasPoint(endGrid) ||
+            grid.IsPointSolid(startGrid) || grid.IsPointSolid(endGrid))
+        {
+            PathPoints.Clear();
+            return System.Array.Empty<Vector2>();
+        }
+        PathPoints = grid.GetIdPath(startGrid, endGrid).Slice(1);
 
         // Convert grid coordinates to world coordinates
         var pixelPath = new List<Vector2>();

@@ -12,11 +12,9 @@ public partial class UnitControlPanel : Panel
     private GridManager _gridManager => GetNode<GridManager>("/root/Main/GameWorld/Map");
     private List<BaseUnit> _playerUnits = new List<BaseUnit>();
     private int _currentUnitIndex = -1;
-    //private bool _isConnectedToUnitDied = false;
-    //private bool _isConnectedToUnitEnteredAlly = false;
-    //private bool _isConnectedToUnitExitedAlly = false;
-    private BaseUnit _enteredUnit;
-    private BaseUnit _enteringUnit;
+    private BaseUnit _selected;
+    private readonly PopupMenu _mergeMenu = new();
+    private readonly List<BaseUnit> _neighbors = new();
     private ArmyStack _selectedStack;
     private ConfirmationDialog _splitDialog;
     private bool? _visibleBeforeBattle;
@@ -31,6 +29,12 @@ public partial class UnitControlPanel : Panel
         GD.Print("getting player units for unit control panel");
         GetPlayerUnits();
         _ungroupUnitsBtn.Visible = false;
+        _groupUnitsBtn.Hide();
+        AddChild(_mergeMenu);
+        _mergeMenu.IdPressed += id =>
+        {
+            if (id >= 0 && id < _neighbors.Count) Merge(_neighbors[(int)id]);
+        };
         SignalBus.Instance.UnitSelected += OnSelected;
         SignalBus.Instance.UnitDeselected += OnDeselected;
 
@@ -38,8 +42,7 @@ public partial class UnitControlPanel : Panel
         SignalBus.Instance.CombatEnded += OnCombatEnded;
         SignalBus.Instance.BattleReportClosed += RestoreControls;
         SignalBus.Instance.UnitDied += OnUnitDied;
-        SignalBus.Instance.UnitEnteredAlly += UnitEnteresAlly;
-        SignalBus.Instance.UnitExitedAlly += UnitExitsAlly;
+        SignalBus.Instance.UnitMoved += OnMoved;
     }
 
     public override void _ExitTree()
@@ -50,13 +53,15 @@ public partial class UnitControlPanel : Panel
         SignalBus.Instance.CombatEnded -= OnCombatEnded;
         SignalBus.Instance.BattleReportClosed -= RestoreControls;
         SignalBus.Instance.UnitDied -= OnUnitDied;
-        SignalBus.Instance.UnitEnteredAlly -= UnitEnteresAlly;
-        SignalBus.Instance.UnitExitedAlly -= UnitExitsAlly;
+        SignalBus.Instance.UnitMoved -= OnMoved;
     }
 
     private void OnSelected(BaseUnit unit)
     {
         if (_selectedStack != unit) _splitDialog?.Hide();
+        _selected = unit;
+        _mergeMenu.Hide();
+        RefreshMerge();
         _selectedStack = unit as ArmyStack;
         _ungroupUnitsBtn.Visible = _selectedStack is { UnitTeam: BaseUnit.Team.Player, Units.Count: > 1 };
     }
@@ -116,58 +121,56 @@ public partial class UnitControlPanel : Panel
 
     private void _on_group_units_btn_pressed()
     {
-        if (Movement.IsMoving) return;
-        GD.Print("grouping units");
-        if (_enteredUnit != null && _enteringUnit != null)
+        if (Movement.IsMoving || Movement.BattleInputBlocked) return;
+        _neighbors.Clear();
+        _neighbors.AddRange(_gridManager.OccupiedCells.Keys.OfType<BaseUnit>().Where(CanMerge));
+        if (_neighbors.Count == 0) { RefreshMerge(); return; }
+        if (_neighbors.Count == 1) { Merge(_neighbors[0]); return; }
+        _mergeMenu.Clear();
+        for (int i = 0; i < _neighbors.Count; i++)
         {
-            //TODO might be able to recruit neutrals? or will just have neutrals switch side?
-            if (_enteredUnit.UnitTeam != _enteringUnit.UnitTeam)
-            {
-                GD.Print("Cannot group units from different teams!");
-                return;
-            }
-            ArmyStack armyStack;
-
-            GD.Print($"Grouping {_enteredUnit.UnitName} and {_enteringUnit.UnitName}");
-            // TODO Implement your grouping logic here, e.g., create a new GroupedUnit that contains both units
-            // You might want to emit a signal or call a method on the units to handle the grouping
-            if (_enteredUnit is ArmyStack)
-            {
-                armyStack = (ArmyStack)_enteredUnit;
-                _gridManager.UnregisterUnitFromCell(_enteringUnit);
-                armyStack.AddUnit(_enteringUnit);
-
-            }
-            else if (_enteringUnit is ArmyStack)
-            {
-                armyStack = (ArmyStack)_enteringUnit;
-                _gridManager.UnregisterUnitFromCell(_enteredUnit);
-                armyStack.AddUnit(_enteredUnit);
-            }
-            else
-            {
-                _gridManager.UnregisterUnitFromCell(_enteringUnit);
-                _gridManager.UnregisterUnitFromCell(_enteredUnit);
-                armyStack = new ArmyStack();
-                armyStack.CreateUnit(_enteringUnit, _enteredUnit);
-                armyStack.InputPickable = true;
-                armyStack.Position = armyStack.Units[0].Position;
-                armyStack.UnitTeam = armyStack.Units[0].UnitTeam;
-
-                _gridManager.RegisterUnitOnCell(Utils.WorldToGrid(armyStack.Position, _gridManager.GetCellSize()), armyStack);
-                GD.Print($"Created new ArmyStack in {armyStack.Position} and  a global position:{armyStack.GlobalPosition}");
-                if (armyStack.Units.Count == 0)
-                {
-                    GD.Print("Error: ArmyStack has no units after creation!");
-                    return;
-                }
-                //GD.Print($"Moved UnitControlPanel to {armyStack.Position} and  a global position:{armyStack.GlobalPosition}");
-            }
-            GetPlayerUnits();
-
-            SignalBus.Instance.EmitSignal("UnitsGrouped", armyStack);
-            SignalBus.Instance.EmitSignal("UnitDeselected");
+            var neighbor = _neighbors[i];
+            var label = neighbor is ArmyStack army ? $"Army ({army.Units.Count})" : neighbor.UnitName;
+            _mergeMenu.AddItem($"Merge with {label} at {_gridManager.OccupiedCells[neighbor]}", i);
         }
+        _mergeMenu.Position = (Vector2I)GetViewport().GetMousePosition();
+        _mergeMenu.Popup();
+    }
+
+    private bool CanMerge(BaseUnit other)
+    {
+        var cells = _gridManager.OccupiedCells;
+        if (!IsInstanceValid(_selected) || !IsInstanceValid(other) || _selected == other ||
+            _selected.UnitTeam != BaseUnit.Team.Player || other.UnitTeam != _selected.UnitTeam ||
+            _selected.IsGrouped || other.IsGrouped || !cells.TryGetValue(_selected, out var from) ||
+            !cells.TryGetValue(other, out var to)) return false;
+        var delta = (from - to).Abs();
+        return Mathf.Max(delta.X, delta.Y) == 1;
+    }
+
+    private void Merge(BaseUnit other)
+    {
+        if (Movement.IsMoving || Movement.BattleInputBlocked || !CanMerge(other)) return;
+        var selected = _selected;
+        var stack = selected as ArmyStack ?? other as ArmyStack;
+        if (stack != null)
+        {
+            var source = stack == selected ? other : selected;
+            stack.GridPosition = _gridManager.OccupiedCells[stack];
+            _gridManager.UnregisterUnitFromCell(source);
+            stack.AddUnit(source);
+        }
+        else
+        {
+            var cell = _gridManager.OccupiedCells[selected];
+            _gridManager.UnregisterUnitFromCell(selected);
+            _gridManager.UnregisterUnitFromCell(other);
+            stack = new ArmyStack { GridPosition = cell };
+            stack.CreateUnit(selected, other);
+            _gridManager.RegisterUnitOnCell(cell, stack);
+        }
+        SignalBus.Instance.EmitSignal(SignalBus.SignalName.UnitsGrouped, stack);
+        SignalBus.Instance.EmitSignal(SignalBus.SignalName.UnitSelected, stack);
     }
 
     public void _on_ungroup_units_btn_pressed()
@@ -249,7 +252,6 @@ public partial class UnitControlPanel : Panel
                 directions.Selected < 0 || directions.Selected >= destinations.Count) return;
             var departing = stack.Split(_gridManager, picked, destinations[directions.Selected]);
             if (departing == null) return;
-            _enteredUnit = _enteringUnit = null;
             _groupUnitsBtn.Hide();
             SignalBus.Instance.EmitSignal(SignalBus.SignalName.UnitDeselected);
             SignalBus.Instance.EmitSignal(SignalBus.SignalName.UnitSelected, departing);
@@ -268,25 +270,15 @@ public partial class UnitControlPanel : Panel
         TurnManager.Instance.EndTurn();
     }
 
-    public void UnitEnteresAlly(BaseUnit unitEntered, BaseUnit enteringUnit)
+    private void RefreshMerge()
     {
-        //TODO might be able to recruit neutrals? or will just have neutrals switch side?
-        //TODO if entered ally, have an attack button, perhaps a challange(if player and enemy units support challange)?
-        if (!unitEntered.IsGrouped && !enteringUnit.IsGrouped && unitEntered.UnitTeam == enteringUnit.UnitTeam)
-        {
-            GD.Print("in unitcontrolpanel - unit entered ally");
-            _groupUnitsBtn.Visible = true;
-            _enteredUnit = unitEntered;
-            _enteringUnit = enteringUnit;
-        }
+        _groupUnitsBtn.Visible = _gridManager.OccupiedCells.Keys.OfType<BaseUnit>().Any(CanMerge);
     }
 
-    public void UnitExitsAlly(BaseUnit unitEntered, BaseUnit enteringUnit)
+    private void OnMoved(BaseUnit unit, int movement)
     {
-        GD.Print("in unitcontrolpanel - unit entered ally");
-        _groupUnitsBtn.Visible = false;
-        _enteredUnit = null;
-        _enteringUnit = null;
+        // Map occupancy is committed after the final UnitMoved callback.
+        Callable.From(RefreshMerge).CallDeferred();
     }
 
     public void OnUnitDied(BaseUnit baseUnit)

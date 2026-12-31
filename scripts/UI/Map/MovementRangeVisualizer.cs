@@ -131,7 +131,7 @@ public partial class MovementRangeVisualizer : Node2D
         Vector2I startGrid = Utils.WorldToGrid(selectedUnit.GlobalPosition, CellSize);
         Vector2I endGrid = Utils.WorldToGrid(GetGlobalMousePosition(), CellSize);
 
-        // Calculate path between grid positions
+        if (_astarGrid == null || !_astarGrid.Region.HasPoint(startGrid) || !_astarGrid.Region.HasPoint(endGrid)) return;
         PathPoints = _astarGrid.GetIdPath(startGrid, endGrid).Slice(1);
 
         // Convert grid coordinates to world coordinates
@@ -279,7 +279,7 @@ public partial class MovementRangeVisualizer : Node2D
 
     private void CreateGhostUnit(Vector2 position, Color color)
     {
-        TextureRect ghost = new TextureRect();
+        TextureRect ghost = new TextureRect { MouseFilter = Control.MouseFilterEnum.Ignore };
         // Parent ghosts to the world so they follow camera movement/zoom
         var world = GetTree().Root.GetNode<Node2D>("/root/Main/GameWorld");
         world.AddChild(ghost);

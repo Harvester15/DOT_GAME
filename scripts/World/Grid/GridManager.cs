@@ -44,8 +44,12 @@ namespace dot_battle_signal_bus.scripts.Utils
         {
 
             
-            GridHeight = MapSprite.Texture.GetHeight()/CellSize;
-            GridWidth = MapSprite.Texture.GetWidth()/CellSize;
+            var bounds = MapSprite.GlobalTransform * MapSprite.GetRect();
+            if (Areas != null)
+                foreach (var area in Areas)
+                    bounds = bounds.Merge(area.GetGlobalRect());
+            GridWidth = Mathf.CeilToInt(bounds.End.X / CellSize);
+            GridHeight = Mathf.CeilToInt(bounds.End.Y / CellSize);
             GD.Print($"map texture is {MapSprite}, with dimensions: ({GridHeight}, {GridWidth})");
             SetupGrid();
             SetupWalkableAreas();
